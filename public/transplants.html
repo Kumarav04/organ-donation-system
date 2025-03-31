@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Organ Transplants</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <h1>Transplants</h1>
+  <a href="/index.html">&larr; Back to Home</a>
+
+  <section>
+    <h2>Record Transplant</h2>
+    <form id="recordTransplantForm">
+      Match ID: <input type="number" id="matchId" required><br>
+      Hospital ID: <input type="number" id="hospitalId" required><br>
+      Date: <input type="date" id="date" required><br>
+      Status:
+      <select id="status">
+        <option value="Pending">Pending</option>
+        <option value="Completed">Completed</option>
+        <option value="Cancelled">Cancelled</option>
+      </select><br>
+      <button type="submit">Record Transplant</button>
+    </form>
+    <div id="transplantMsg"></div>
+  </section>
+
+  <hr>
+
+  <section>
+    <h2>Transplant List</h2>
+    <table id="transplantTable">
+      <thead>
+        <tr>
+          <th>Transplant ID</th>
+          <th>Match ID</th>
+          <th>Hospital ID</th>
+          <th>Date</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- JS-injected rows -->
+      </tbody>
+    </table>
+    <div id="paginationControls"></div>
+  </section>
+
+  <script src="scripts/transplants.js"></script>
+</body>
+</html>

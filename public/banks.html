@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Organ Banks</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <h1>Organ Banks</h1>
+  <a href="/index.html">&larr; Back to Home</a>
+
+  <section>
+    <h2>Add Organ Bank</h2>
+    <form id="addBankForm">
+      Name: <input type="text" id="name" required><br>
+      Location: <input type="text" id="location" required><br>
+      Available Organs: <input type="number" id="availableOrgans" min="0" required><br>
+      <button type="submit">Add Bank</button>
+    </form>
+    <div id="addBankMsg"></div>
+  </section>
+
+  <hr>
+
+  <section>
+    <h2>Bank List</h2>
+    <table id="bankTable">
+      <thead>
+        <tr>
+          <th>Bank ID</th>
+          <th>Name</th>
+          <th>Location</th>
+          <th>Available Organs</th>
+          <th>Stored Organs</th>
+          <th>Log Transfer</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- JS-injected rows here -->
+      </tbody>
+    </table>
+    <div id="paginationControls"></div>
+  </section>
+
+  <div id="organStoreModal" style="display:none; position: fixed; top: 10%; left: 10%; width: 80%; height: 80%; background: white; border: 1px solid #ccc; padding: 20px; overflow-y: scroll;">
+    <h3>Stored Organs</h3>
+    <table id="storedOrgansTable">
+      <thead>
+        <tr>
+          <th>Organ ID</th>
+          <th>Type</th>
+          <th>Temperature</th>
+          <th>Storage Date</th>
+          <th>Expiry Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- JS-injected rows -->
+      </tbody>
+    </table>
+    <button onclick="document.getElementById('organStoreModal').style.display='none'">Close</button>
+  </div>
+
+  <script src="scripts/banks.js"></script>
+</body>
+</html>

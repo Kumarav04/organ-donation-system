@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matching System</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <h1>Matching System</h1>
+  <a href="/index.html">&larr; Back to Home</a>
+
+  <section>
+    <h2>Auto-Match Donors & Recipients</h2>
+    <button onclick="generateMatches()">Run Matching Algorithm</button>
+    <div id="matchMsg"></div>
+  </section>
+
+  <hr>
+
+  <section>
+    <h2>Match List</h2>
+    <table id="matchTable">
+      <thead>
+        <tr>
+          <th>Match ID</th>
+          <th>Donor ID</th>
+          <th>Recipient ID</th>
+          <th>Organ Type</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- JS-injected rows here -->
+      </tbody>
+    </table>
+    <div id="paginationControls"></div>
+  </section>
+
+  <script src="scripts/matching.js"></script>
+</body>
+</html>

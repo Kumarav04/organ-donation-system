@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hospitals</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <h1>Hospitals</h1>
+  <a href="/index.html">&larr; Back to Home</a>
+
+  <section>
+    <h2>Add Hospital</h2>
+    <form id="addHospitalForm">
+      Name: <input type="text" id="name" required><br>
+      Location: <input type="text" id="location" required><br>
+      Capacity: <input type="number" id="capacity" min="0" required><br>
+      <button type="submit">Add Hospital</button>
+    </form>
+    <div id="addHospitalMsg"></div>
+  </section>
+
+  <hr>
+
+  <section>
+    <h2>Hospital List</h2>
+    <table id="hospitalTable">
+      <thead>
+        <tr>
+          <th>Hospital ID</th>
+          <th>Name</th>
+          <th>Location</th>
+          <th>Capacity</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- JS-injected rows here -->
+      </tbody>
+    </table>
+    <div id="paginationControls"></div>
+  </section>
+
+  <hr>
+
+  <section>
+    <h2>Record Donation</h2>
+    <form id="recordDonationForm">
+      Donation Date: <input type="date" id="donationDate" required><br>
+      Donor ID: <input type="number" id="donorId" required><br>
+      Hospital ID: <input type="number" id="hospitalId" required><br>
+      <button type="submit">Record Donation</button>
+    </form>
+    <div id="donationMsg"></div>
+  </section>
+
+  <script src="scripts/hospitals.js"></script>
+</body>
+</html>
