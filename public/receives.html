@@ -1,43 +1,42 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Receives</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <h1>Transplant-Recipient Mapping</h1>
-  <a href="/index.html">&larr; Back to Home</a>
+<h1>Transplant-Recipient Mapping</h1>
+<a href="/index.html">&larr; Back to Home</a>
 
-  <section>
-    <h2>Link Transplant to Recipient</h2>
-    <form id="linkRecipientForm">
-      Transplant ID: <input type="number" id="transplantId" required><br>
-      Recipient ID: <input type="number" id="recipientId" required><br>
-      <button type="submit">Link</button>
-    </form>
-    <div id="linkMsg"></div>
-  </section>
+<section>
+  <h2>Link Transplant to Recipient</h2>
+  <form id="linkRecipientForm">
+    Transplant ID: <input type="number" id="transplantId" required><br>
+    Recipient ID: <input type="number" id="recipientId" required><br>
+    <button type="submit">Link</button>
+  </form>
+  <div id="linkMsg"></div>
+</section>
 
-  <hr>
+<hr>
 
-  <section>
-    <h2>Recipient-Transplant Map</h2>
-    <table id="receivesTable">
-      <thead>
-        <tr>
-          <th>Transplant ID</th>
-          <th>Recipient ID</th>
-        </tr>
-      </thead>
-      <tbody>
-        <!-- JS-injected rows here -->
-      </tbody>
-    </table>
-    <div id="paginationControls"></div>
-  </section>
+<section>
+  <h2>Recipient-Transplant Map</h2>
+  <table id="receivesTable">
+    <thead>
+    <tr>
+      <th>Transplant ID</th>
+      <th>Recipient ID</th>
+      <th>Actions</th>
+    </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <div id="paginationControls"></div>
+</section>
 
-  <script src="scripts/receives.js"></script>
+<script src="scripts/receives.js"></script>
 </body>
 </html>

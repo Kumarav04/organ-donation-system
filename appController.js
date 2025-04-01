@@ -1,68 +1,31 @@
 const express = require('express');
-const appService = require('./appService');
-
 const router = express.Router();
+const donorService = require('./appservice');
+const service = require('./appservice');
 
-// ----------------------------------------------------------
-// API endpoints
-// Modify or extend these routes based on your project's needs.
-router.get('/check-db-connection', async (req, res) => {
-    const isConnect = await appService.testOracleConnection();
-    if (isConnect) {
-        res.send('connected');
-    } else {
-        res.send('unable to connect');
-    }
-});
+// Get all donors (paginated)
+router.get('/donors', donorService.getDonors);
 
-router.get('/demotable', async (req, res) => {
-    const tableContent = await appService.fetchDemotableFromDb();
-    res.json({data: tableContent});
-});
+// Get one donor by ID
+router.get('/donors/:id', donorService.getDonorById);
 
-router.post("/initiate-demotable", async (req, res) => {
-    const initiateResult = await appService.initiateDemotable();
-    if (initiateResult) {
-        res.json({ success: true });
-    } else {
-        res.status(500).json({ success: false });
-    }
-});
+// Insert a new donor
+router.post('/insert-donor', donorService.insertDonor);
 
-router.post("/insert-demotable", async (req, res) => {
-    const { id, name } = req.body;
-    const insertResult = await appService.insertDemotable(id, name);
-    if (insertResult) {
-        res.json({ success: true });
-    } else {
-        res.status(500).json({ success: false });
-    }
-});
+// Update existing donor
+router.post('/update-donor', donorService.updateDonor);
 
-router.post("/update-name-demotable", async (req, res) => {
-    const { oldName, newName } = req.body;
-    const updateResult = await appService.updateNameDemotable(oldName, newName);
-    if (updateResult) {
-        res.json({ success: true });
-    } else {
-        res.status(500).json({ success: false });
-    }
-});
+// Delete donor
+router.delete('/delete-donor/:id', donorService.deleteDonor);
 
-router.get('/count-demotable', async (req, res) => {
-    const tableCount = await appService.countDemotable();
-    if (tableCount >= 0) {
-        res.json({ 
-            success: true,  
-            count: tableCount
-        });
-    } else {
-        res.status(500).json({ 
-            success: false, 
-            count: tableCount
-        });
-    }
-});
+// Insert consent
+router.post('/insert-consent', donorService.insertConsent);
 
+// Recipients
+router.get('/recipients', service.getRecipients);
+router.get('/recipients/:id', service.getRecipientById);
+router.post('/insert-recipient', service.insertRecipient);
+router.post('/update-recipient', service.updateRecipient);
+router.delete('/delete-recipient/:id', service.deleteRecipient);
 
 module.exports = router;

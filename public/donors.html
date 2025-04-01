@@ -7,86 +7,74 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <h1>Donors</h1>
-  <a href="/index.html">&larr; Back to Home</a>
+<h1>Donors</h1>
+<a href="/index.html">&larr; Back to Home</a>
 
-  <section>
-    <h2>Add New Donor</h2>
-    <form id="addDonorForm">
-      Name: <input type="text" id="name" required><br>
-      Age: <input type="number" id="age" min="0" required><br>
-      Date of Birth: <input type="date" id="dob" required><br>
-      Contact: <input type="text" id="contact"><br>
-      Sex:
-      <select id="sex" required>
-        <option value="M">M</option>
-        <option value="F">F</option>
-        <option value="O">O</option>
-      </select><br>
-      Blood Group:
-      <select id="bloodGroup" required>
-        <option value="A+">A+</option>
-        <option value="A-">A-</option>
-        <option value="B+">B+</option>
-        <option value="B-">B-</option>
-        <option value="O+">O+</option>
-        <option value="O-">O-</option>
-        <option value="AB+">AB+</option>
-        <option value="AB-">AB-</option>
-      </select><br>
-      Organs Donated: <input type="text" id="organsDonated" required><br>
-      Type:
-      <select id="donorType" onchange="toggleDonorTypeInputs()">
-        <option value="living">Living</option>
-        <option value="deceased">Deceased</option>
-      </select><br>
+<section>
+  <h2>Add Donor</h2>
+  <form id="addDonorForm">
+    Donor ID: <input type="number" id="donorId" required><br>
+    Name: <input type="text" id="name" required><br>
+    Age: <input type="number" id="age" required><br>
+    Contact: <input type="text" id="contact" required><br>
+    Sex:
+    <select id="sex" required>
+      <option value="M">M</option>
+      <option value="F">F</option>
+      <option value="O">O</option>
+    </select><br>
+    Organs Donated: <input type="text" id="organs" required><br>
+    Blood Group:
+    <select id="bloodGroup" required>
+      <option value="A+">A+</option>
+      <option value="A-">A-</option>
+      <option value="B+">B+</option>
+      <option value="B-">B-</option>
+      <option value="O+">O+</option>
+      <option value="O-">O-</option>
+      <option value="AB+">AB+</option>
+      <option value="AB-">AB-</option>
+    </select><br>
+    Donor Type:
+    <select id="donorType" required>
+      <option value="living">Living</option>
+      <option value="deceased">Deceased</option>
+    </select><br>
+    <div id="livingFields" style="display: none;">
+      Health Status: <input type="text" id="healthStatus"><br>
+    </div>
+    <div id="deceasedFields" style="display: none;">
+      Date of Passing: <input type="date" id="dateOfPassing"><br>
+    </div>
+    <button type="submit">Add Donor</button>
+  </form>
+  <div id="addDonorMsg"></div>
+</section>
 
-      <div id="livingFields">
-        Health Status: <input type="text" id="healthStatus"><br>
-      </div>
+<hr>
 
-      <div id="deceasedFields" style="display:none">
-        Date of Passing: <input type="date" id="dateOfPassing"><br>
-      </div>
+<section>
+  <h2>Donor List</h2>
+  <table id="donorTable">
+    <thead>
+    <tr>
+      <th>Donor ID</th>
+      <th>Name</th>
+      <th>Age</th>
+      <th>Contact</th>
+      <th>Sex</th>
+      <th>Organs Donated</th>
+      <th>Blood Group</th>
+      <th>Actions</th>
+    </tr>
+    </thead>
+    <tbody>
+    <!-- JS-injected rows here -->
+    </tbody>
+  </table>
+  <div id="paginationControls"></div>
+</section>
 
-      <button type="submit">Add Donor</button>
-    </form>
-    <div id="addDonorMsg"></div>
-  </section>
-
-  <hr>
-
-  <section>
-    <h2>Donor List</h2>
-    <table id="donorTable">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Age</th>
-          <th>DOB</th>
-          <th>Contact</th>
-          <th>Sex</th>
-          <th>Blood Group</th>
-          <th>Organs Donated</th>
-          <th>Type</th>
-          <th>Health Status / Date of Passing</th>
-          <th>Consent</th>
-        </tr>
-      </thead>
-      <tbody>
-        <!-- JS-injected rows here -->
-      </tbody>
-    </table>
-    <div id="paginationControls"></div>
-  </section>
-
-  <script>
-    function toggleDonorTypeInputs() {
-      const type = document.getElementById('donorType').value;
-      document.getElementById('livingFields').style.display = type === 'living' ? 'block' : 'none';
-      document.getElementById('deceasedFields').style.display = type === 'deceased' ? 'block' : 'none';
-    }
-  </script>
-  <script src="scripts/donors.js"></script>
+<script src="scripts/donors.js"></script>
 </body>
 </html>

@@ -1,50 +1,49 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Organs</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <h1>Organs Stored</h1>
-  <a href="/index.html">&larr; Back to Home</a>
+<h1>Organs Stored</h1>
+<a href="/index.html">&larr; Back to Home</a>
 
-  <section>
-    <h2>Add Organ to Bank</h2>
-    <form id="addOrganForm">
-      Organ Type: <input type="text" id="organType" required><br>
-      Bank ID: <input type="number" id="bankId" required><br>
-      Temperature (°C): <input type="number" step="0.1" id="temperature" min="-80" max="10" required><br>
-      Storage Date: <input type="date" id="storageDate" required><br>
-      Expiry Date: <input type="date" id="expiryDate" required><br>
-      <button type="submit">Store Organ</button>
-    </form>
-    <div id="addOrganMsg"></div>
-  </section>
+<section>
+  <h2>Add / Update Organ to Bank</h2>
+  <form id="addOrganForm">
+    Organ Type: <input type="text" id="organType" required><br>
+    Bank ID: <input type="number" id="bankId" required><br>
+    Temperature (°C): <input type="number" step="0.1" id="temperature" min="-80" max="10" required><br>
+    Storage Date: <input type="date" id="storageDate" required><br>
+    Expiry Date: <input type="date" id="expiryDate" required><br>
+    <button type="submit">Store Organ</button>
+  </form>
+  <div id="addOrganMsg"></div>
+</section>
 
-  <hr>
+<hr>
 
-  <section>
-    <h2>Organ Inventory</h2>
-    <table id="organTable">
-      <thead>
-        <tr>
-          <th>Organ ID</th>
-          <th>Type</th>
-          <th>Bank</th>
-          <th>Temperature</th>
-          <th>Storage Date</th>
-          <th>Expiry Date</th>
-        </tr>
-      </thead>
-      <tbody>
-        <!-- JS-injected rows here -->
-      </tbody>
-    </table>
-    <div id="paginationControls"></div>
-  </section>
+<section>
+  <h2>Organ Inventory</h2>
+  <table id="organTable">
+    <thead>
+    <tr>
+      <th>Organ ID</th>
+      <th>Type</th>
+      <th>Bank</th>
+      <th>Temperature</th>
+      <th>Storage Date</th>
+      <th>Expiry Date</th>
+      <th>Actions</th>
+    </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <div id="paginationControls"></div>
+</section>
 
-  <script src="scripts/organs.js"></script>
+<script src="scripts/organs.js"></script>
 </body>
 </html>

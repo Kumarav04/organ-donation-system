@@ -1,41 +1,54 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Matching System</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <h1>Matching System</h1>
-  <a href="/index.html">&larr; Back to Home</a>
+<h1>Matching System</h1>
+<a href="/index.html">&larr; Back to Home</a>
 
-  <section>
-    <h2>Auto-Match Donors & Recipients</h2>
-    <button onclick="generateMatches()">Run Matching Algorithm</button>
-    <div id="matchMsg"></div>
-  </section>
+<section>
+  <h2>Auto-Match Donors & Recipients</h2>
+  <button onclick="generateMatches()">Run Matching Algorithm</button>
+  <div id="matchMsg"></div>
+</section>
 
-  <hr>
+<hr>
 
-  <section>
-    <h2>Match List</h2>
-    <table id="matchTable">
-      <thead>
-        <tr>
-          <th>Match ID</th>
-          <th>Donor ID</th>
-          <th>Recipient ID</th>
-          <th>Organ Type</th>
-        </tr>
-      </thead>
-      <tbody>
-        <!-- JS-injected rows here -->
-      </tbody>
-    </table>
-    <div id="paginationControls"></div>
-  </section>
+<section>
+  <h2>Add / Update Match</h2>
+  <form id="matchForm">
+    Match ID: <input type="number" id="matchId" required><br>
+    Donor ID: <input type="number" id="donorId" required><br>
+    Recipient ID: <input type="number" id="recipientId" required><br>
+    Organ Type: <input type="text" id="organType" required><br>
+    <button type="submit">Add Match</button>
+  </form>
+  <div id="matchFormMsg"></div>
+</section>
 
-  <script src="scripts/matching.js"></script>
+<hr>
+
+<section>
+  <h2>Match List</h2>
+  <table id="matchTable">
+    <thead>
+    <tr>
+      <th>Match ID</th>
+      <th>Donor ID</th>
+      <th>Recipient ID</th>
+      <th>Organ Type</th>
+      <th>Actions</th>
+    </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <div id="paginationControls"></div>
+</section>
+
+<script src="scripts/matching.js"></script>
 </body>
 </html>
