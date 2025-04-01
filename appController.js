@@ -28,4 +28,10 @@ router.post('/insert-recipient', service.insertRecipient);
 router.post('/update-recipient', service.updateRecipient);
 router.delete('/delete-recipient/:id', service.deleteRecipient);
 
+// Transplant
+router.get('/transplants', service.getTransplants);
+router.post('/record-transplant', service.recordTransplant);
+router.post('/update-transplant', service.updateTransplant);
+router.delete('/delete-transplant/:id', service.deleteTransplant);
+
 module.exports = router;

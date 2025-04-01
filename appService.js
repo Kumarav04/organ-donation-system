@@ -209,7 +209,6 @@ exports.insertConsent = async (req, res) => {
 };
 
 // --------------------- RECIPIENT LOGIC ---------------------
-
 exports.getRecipients = async (req, res) => {
   const { page = 1, limit = 10 } = req.query;
   const offset = (page - 1) * limit;
@@ -308,6 +307,99 @@ exports.deleteRecipient = async (req, res) => {
     const connection = await oracledb.getConnection();
     try {
       await connection.execute(`DELETE FROM recipient_pairs_with_donor WHERE recipient_id = :id`, { id });
+      await connection.commit();
+      res.json({ success: true });
+    } finally {
+      await connection.close();
+    }
+  } catch (err) {
+    console.error(err);
+    res.json({ success: false });
+  }
+};
+
+
+// --------------------- TRANSPLANT LOGIC ---------------------
+exports.getTransplants = async (req, res) => {
+  const { page = 1, limit = 10 } = req.query;
+  const offset = (page - 1) * limit;
+
+  try {
+    const result = await db.query(
+      `SELECT * FROM (
+         SELECT a.*, ROWNUM rnum FROM (
+           SELECT * FROM Organ_Transplant ORDER BY Transplant_ID
+         ) a WHERE ROWNUM <= :max_row
+       ) WHERE rnum > :min_row`,
+      { max_row: offset + parseInt(limit), min_row: offset }
+    );
+
+    const total = await db.query(`SELECT COUNT(*) AS count FROM Organ_Transplant`);
+
+    res.json({
+      data: result.rows,
+      totalPages: Math.ceil(total.rows[0].count / limit)
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ success: false });
+  }
+};
+
+exports.recordTransplant = async (req, res) => {
+  const { transplant_id, match_id, hospital_id, date, status } = req.body;
+
+  try {
+    const connection = await oracledb.getConnection();
+    try {
+      await connection.execute(
+        `INSERT INTO Organ_Transplant
+         (Transplant_ID, Match_ID, Hospital_ID, Transplant_Date, Status)
+         VALUES (:transplant_id, :match_id, :hospital_id, TO_DATE(:date, 'YYYY-MM-DD'), :status)`,
+        { transplant_id, match_id, hospital_id, date, status }
+      );
+      await connection.commit();
+      res.json({ success: true });
+    } finally {
+      await connection.close();
+    }
+  } catch (err) {
+    console.error(err);
+    res.json({ success: false });
+  }
+};
+
+exports.updateTransplant = async (req, res) => {
+  const { transplant_id, match_id, hospital_id, date, status } = req.body;
+
+  try {
+    const connection = await oracledb.getConnection();
+    try {
+      await connection.execute(
+        `UPDATE Organ_Transplant
+         SET Match_ID = :match_id, Hospital_ID = :hospital_id,
+             Transplant_Date = TO_DATE(:date, 'YYYY-MM-DD'), Status = :status
+         WHERE Transplant_ID = :transplant_id`,
+        { transplant_id, match_id, hospital_id, date, status }
+      );
+      await connection.commit();
+      res.json({ success: true });
+    } finally {
+      await connection.close();
+    }
+  } catch (err) {
+    console.error(err);
+    res.json({ success: false });
+  }
+};
+
+exports.deleteTransplant = async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const connection = await oracledb.getConnection();
+    try {
+      await connection.execute(`DELETE FROM Organ_Transplant WHERE Transplant_ID = :id`, { id });
       await connection.commit();
       res.json({ success: true });
     } finally {
