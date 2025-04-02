@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
-const donorService = require('./appservice');
-const service = require('./appservice');
+const donorService = require('./appService');
+const service = require('./appService');
 
 // Get all donors (paginated)
 router.get('/donors', donorService.getDonors);
