@@ -1091,6 +1091,25 @@ exports.assignOrgan = async (req, res) => {
   const { match_id, organ_id, bank_id, compatibility } = req.body;
 
   try {
+    // Check if Match_ID exists
+    const matchCheck = await db.query(
+      `SELECT * FROM Matching_System WHERE Match_ID = :match_id`,
+      { match_id }
+    );
+    if (matchCheck.rows.length === 0) {
+      return res.status(400).json({ success: false, message: "Match ID does not exist." });
+    }
+
+    // Check if Bank_ID exists
+    const bankCheck = await db.query(
+      `SELECT * FROM Organ_Bank WHERE BankID = :bank_id`,
+      { bank_id }
+    );
+    if (bankCheck.rows.length === 0) {
+      return res.status(400).json({ success: false, message: "Bank ID does not exist." });
+    }
+
+    // Insert new assignment
     await db.query(
       `INSERT INTO Match_Organ_Info (Match_ID, Organ_ID, Bank_ID, Compatibility)
        VALUES (:match_id, :organ_id, :bank_id, :compatibility)`,
@@ -1104,27 +1123,36 @@ exports.assignOrgan = async (req, res) => {
   }
 };
 
+
 exports.updateMatchOrgan = async (req, res) => {
   const { match_id, organ_id, bank_id, compatibility } = req.body;
 
   try {
-    const result = await db.query(
+    // Check if Match_ID exists before updating
+    const checkMatch = await db.query(
+      `SELECT * FROM Match_Organ_Info WHERE Match_ID = :match_id`,
+      { match_id }
+    );
+
+    if (checkMatch.rows.length === 0) {
+      return res.status(404).json({ success: false, message: "Match ID not found." });
+    }
+
+    // Perform the update
+    await db.query(
       `UPDATE Match_Organ_Info
        SET Organ_ID = :organ_id, Bank_ID = :bank_id, Compatibility = :compatibility
        WHERE Match_ID = :match_id`,
       { match_id, organ_id, bank_id, compatibility }
     );
 
-    if (result.rowsAffected > 0) {
-      res.json({ success: true, message: "Organ assignment updated!" });
-    } else {
-      res.status(404).json({ success: false, message: "Match not found." });
-    }
+    res.json({ success: true, message: "Organ assignment updated!" });
   } catch (err) {
     console.error("Error updating match-organ-info:", err);
     res.status(500).json({ success: false });
   }
 };
+
 
 exports.deleteMatchOrgan = async (req, res) => {
   const { matchId } = req.params;
