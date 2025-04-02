@@ -63,4 +63,12 @@ router.post('/update-receive', service.updateReceive);
 router.post('/link-recipient', service.linkRecipient);
 router.delete('/delete-receive/:transplantId/:recipientId', service.deleteReceive);
 
+// Matching System
+router.get('/matches', service.getMatches);
+router.get('/matches/:id', service.getMatchById);
+router.post('/generate-matches', service.generateMatches);
+router.post('/insert-match', service.insertMatch);
+router.post('/update-match', service.updateMatch);
+router.delete('/delete-match/:id', service.deleteMatch);
+
 module.exports = router;

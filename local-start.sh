@@ -4,7 +4,7 @@
 cd "$(dirname "$0")"
 
 # Configure the oracle instant client env variable
-export DYLD_LIBRARY_PATH=/opt/oracle:$DYLD_LIBRARY_PATH
+export DYLD_LIBRARY_PATH=/Users/maskeenkaur/Downloads/Oracle_basic:$DYLD_LIBRARY_PATH
 
 # Start Node application
 exec node server.js

@@ -914,3 +914,133 @@ exports.deleteReceive = async (req, res) => {
     res.json({ success: false });
   }
 };
+
+//----------MATCHING SYSTEM LOGIC-----------------
+
+exports.getMatches = async (req, res) => {
+  const { page = 1, limit = 10 } = req.query;
+  const offset = (page - 1) * limit;
+
+  try {
+    const result = await db.query(
+      `SELECT * FROM (
+         SELECT a.*, ROWNUM rnum FROM (
+           SELECT * FROM Matching_System ORDER BY Match_ID
+         ) a WHERE ROWNUM <= :max_row
+       ) WHERE rnum > :min_row`,
+      { max_row: offset + parseInt(limit), min_row: offset }
+    );
+
+    const total = await db.query(`SELECT COUNT(*) AS count FROM Matching_System`);
+    const totalCount = total.rows[0] ? total.rows[0].COUNT : 0;
+
+    res.json({
+      data: result.rows,
+      totalPages: Math.ceil(totalCount / limit),
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ success: false });
+  }
+};
+
+exports.getMatchById = async (req, res) => {
+  const { id } = req.params;
+  try {
+    const result = await db.query(
+      `SELECT * FROM Matching_System WHERE Match_ID = :id`,
+      { id: Number(id) }
+    );
+
+    if (result.rows.length > 0) {
+      res.json(result.rows[0]);
+    } else {
+      res.status(404).json({ success: false, message: "Match not found" });
+    }
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ success: false });
+  }
+};
+
+
+exports.insertMatch = async (req, res) => {
+  const { match_id, donor_id, recipient_id, organ_type } = req.body;
+
+  try {
+    await db.query(
+      `INSERT INTO Matching_System (Match_ID, Donor_ID, Recipient_ID, Organ_Type)
+       VALUES (:match_id, :donor_id, :recipient_id, :organ_type)`,
+      { match_id, donor_id, recipient_id, organ_type }
+    );
+
+    res.json({ success: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ success: false });
+  }
+};
+
+exports.updateMatch = async (req, res) => {
+  const { match_id, donor_id, recipient_id, organ_type } = req.body;
+
+  try {
+    await db.query(
+      `UPDATE Matching_System
+       SET Donor_ID = :donor_id, Recipient_ID = :recipient_id, Organ_Type = :organ_type
+       WHERE Match_ID = :match_id`,
+      { match_id, donor_id, recipient_id, organ_type }
+    );
+
+    res.json({ success: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ success: false });
+  }
+};
+
+exports.deleteMatch = async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    await db.query(
+      `DELETE FROM Matching_System WHERE Match_ID = :id`,
+      { id: Number(id) }
+    );
+
+    res.json({ success: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ success: false });
+  }
+};
+
+exports.generateMatches = async (req, res) => {
+  try {
+    // Example matching logic: Identify donors and recipients for matching
+    const result = await db.query(`
+      INSERT INTO Matching_System (Match_ID, Donor_ID, Recipient_ID, Organ_Type)
+      SELECT MATCHING_SEQ.NEXTVAL, d.Donor_ID, r.Recipient_ID, d.Organ_Type
+      FROM Donor_Pairs_With_Recipient d
+      JOIN Recipient_Pairs_With_Donor r
+      ON d.Organ_Type = r.Organ_Type
+      WHERE NOT EXISTS (
+        SELECT 1 FROM Matching_System m
+        WHERE m.Donor_ID = d.Donor_ID AND m.Recipient_ID = r.Recipient_ID
+      )
+    `);
+
+    if (result.rowsAffected > 0) {
+      res.json({ success: true, message: "Matching process completed!" });
+    } else {
+      res.json({ success: false, message: "No new matches found." });
+    }
+  } catch (err) {
+    console.error("Error generating matches:", err);
+    res.status(500).json({ success: false, message: "Server error during matching." });
+  }
+};
+
+
+
+
