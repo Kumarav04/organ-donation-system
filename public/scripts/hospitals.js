@@ -136,8 +136,46 @@ async function recordDonation(event) {
   }
 }
 
+async function fetchDonations(page = 1, pageSize = 10) {
+  try {
+    const res = await fetch(`/donations?page=${page}&limit=${pageSize}`);
+    const { data, totalPages } = await res.json();
+
+    const tbody = document.querySelector('#donationTable tbody');
+    tbody.innerHTML = '';
+    data.forEach(d => {
+      const row = tbody.insertRow();
+      row.innerHTML = `
+        <td>${d.donation_id}</td>
+        <td>${d.donation_date}</td>
+        <td>${d.donor_id}</td>
+        <td>${d.hospital_id}</td>
+      `;
+    });
+
+    renderDonationPaginationControls(page, totalPages);
+  } catch (err) {
+    console.error('Failed to fetch donations:', err);
+  }
+}
+
+function renderDonationPaginationControls(currentPage, totalPages) {
+  const container = document.getElementById('donationPaginationControls');
+  container.innerHTML = '';
+
+  for (let p = 1; p <= totalPages; p++) {
+    const btn = document.createElement('button');
+    btn.textContent = p;
+    if (p === currentPage) btn.disabled = true;
+    btn.addEventListener('click', () => fetchDonations(p));
+    container.appendChild(btn);
+  }
+}
+
+
 window.onload = () => {
   fetchHospitals();
+  fetchDonations();
   document.getElementById('addHospitalForm').addEventListener('submit', addHospital);
   document.getElementById('recordDonationForm').addEventListener('submit', recordDonation);
 };

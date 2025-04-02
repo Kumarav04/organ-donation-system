@@ -550,6 +550,7 @@ exports.deleteBank = async (req, res) => {
 
 
 // --------------------- HOSPITALS LOGIC ---------------------
+
 exports.getHospitals = async (req, res) => {
   const { page = 1, limit = 10 } = req.query;
   const offset = (page - 1) * limit;
@@ -574,7 +575,7 @@ exports.getHospitals = async (req, res) => {
     console.error(err);
     res.status(500).json({ success: false });
   }
-}
+};
 
 exports.getHospitalsById = async (req, res) => {
   const { id } = req.params;
@@ -588,32 +589,17 @@ exports.getHospitalsById = async (req, res) => {
 };
 
 exports.updateHospital = async (req, res) => {
-  const {
-    hospital_id,
-    name,
-    location,
-    capacity,
-  } = req.body;
+  const { hospital_id, name, location, capacity } = req.body;
 
   try {
-    const connection = await oracledb.getConnection();
-    try {
-      await connection.execute(
-        `UPDATE Hospital
-         SET name = :name, location = :location, capacity = :capacity
-          WHERE Hospital_ID = :hospital_id`,
-        {
-          name,
-          location,
-          capacity,
-          hospital_id,
-        }
-      );
-      await connection.commit();
-      res.json({ success: true });
-    } finally {
-      await connection.close();
-    }
+    await db.query(
+      `UPDATE Hospital
+       SET name = :name, location = :location, capacity = :capacity
+       WHERE Hospital_ID = :hospital_id`,
+      { name, location, capacity, hospital_id },
+      { autoCommit: true }
+    );
+    res.json({ success: true });
   } catch (err) {
     console.error(err);
     res.json({ success: false });
@@ -621,29 +607,17 @@ exports.updateHospital = async (req, res) => {
 };
 
 exports.insertHospital = async (req, res) => {
-  const {
-    hospital_id,
-    name,
-    location,
-    capacity,
-  } = req.body;
-
-  const match_id = Math.floor(100000 + Math.random() * 900000); // simple random match id
+  const { hospital_id, name, location, capacity } = req.body;
 
   try {
-    const connection = await oracledb.getConnection();
-    try {
-      await connection.execute(
-        `INSERT INTO Hospital
-         (Hospital_ID, name, location, capacity)
-         VALUES (:hospital_id, :name, :location, :capacity)`,
-        { hospital_id, name, location, capacity }
-      );
-      await connection.commit();
-      res.json({ success: true });
-    } finally {
-      await connection.close();
-    }
+    await db.query(
+      `INSERT INTO Hospital
+       (Hospital_ID, name, location, capacity)
+       VALUES (:hospital_id, :name, :location, :capacity)`,
+      { hospital_id, name, location, capacity },
+      { autoCommit: true }
+    );
+    res.json({ success: true });
   } catch (err) {
     console.error(err);
     res.json({ success: false });
@@ -651,26 +625,21 @@ exports.insertHospital = async (req, res) => {
 };
 
 exports.recordDonation = async (req, res) => {
-  let { donation_date, donor_id, hospital_id } = req.body;
+  let { donation_id, donation_date, donor_id, hospital_id } = req.body;
 
-  if (!transplant_id) {
-    transplant_id = Math.floor(100000 + Math.random() * 900000);
+  if (!donation_id) {
+    donation_id = Math.floor(100000 + Math.random() * 900000);
   }
 
   try {
-    const connection = await oracledb.getConnection();
-    try {
-      await connection.execute(
-        `INSERT INTO Donation
-         (donation_date, donor_id, hospital_id )
-         VALUES ( TO_DATE(:donation_date, 'YYYY-MM-DD'), :donor_id, :hospital_id )`,
-        { donation_date, donor_id, hospital_id }
-      );
-      await connection.commit();
-      res.json({ success: true, transplant_id });
-    } finally {
-      await connection.close();
-    }
+    await db.query(
+      `INSERT INTO Donation
+       (donation_id, donation_date, donor_id, hospital_id)
+       VALUES (:donation_id, TO_DATE(:donation_date, 'YYYY-MM-DD'), :donor_id, :hospital_id)`,
+      { donation_id, donation_date, donor_id, hospital_id },
+      { autoCommit: true }
+    );
+    res.json({ success: true, donation_id });
   } catch (err) {
     console.error("Insert Error:", err);
     res.status(500).json({ success: false, error: err.message });
@@ -680,19 +649,44 @@ exports.recordDonation = async (req, res) => {
 exports.deleteHospital = async (req, res) => {
   const { id } = req.params;
   try {
-    const connection = await oracledb.getConnection();
-    try {
-      await connection.execute(`DELETE FROM Hospital WHERE Hospital_ID = :id`, { id });
-      await connection.commit();
-      res.json({ success: true });
-    } finally {
-      await connection.close();
-    }
+    await db.query(
+      `DELETE FROM Hospital WHERE Hospital_ID = :id`,
+      { id },
+      { autoCommit: true }
+    );
+    res.json({ success: true });
   } catch (err) {
     console.error(err);
     res.json({ success: false });
   }
 };
+
+exports.getDonations = async (req, res) => {
+  const { page = 1, limit = 10 } = req.query;
+  const offset = (page - 1) * limit;
+
+  try {
+    const result = await db.query(
+      `SELECT * FROM (
+         SELECT a.*, ROWNUM rnum FROM (
+           SELECT * FROM Donation ORDER BY Donation_ID
+         ) a WHERE ROWNUM <= :max_row
+       ) WHERE rnum > :min_row`,
+      { max_row: offset + parseInt(limit), min_row: offset }
+    );
+
+    const total = await db.query(`SELECT COUNT(*) AS count FROM Donation`);
+
+    res.json({
+      data: result.rows,
+      totalPages: Math.ceil(total.rows[0].count / limit)
+    });
+  } catch (err) {
+    console.error("Fetch Donations Error:", err);
+    res.status(500).json({ success: false });
+  }
+};
+
 
 // --------------------- ORGANS LOGIC ---------------------
 exports.getOrgans = async (req, res) => {
@@ -864,8 +858,8 @@ exports.updateReceive = async (req, res) => {
     try {
       await connection.execute(
         `UPDATE Receives
-         SET Transplant_ID = :transplant_id, Recipient_ID = :recipient_id,
-          WHERE Transplant_ID = :original_transplant_id, recipient_id = :original_recipient_id`,
+         SET Transplant_ID = :transplant_id, Recipient_ID = :recipient_id
+         WHERE Transplant_ID = :original_transplant_id AND Recipient_ID = :original_recipient_id`,
         { transplant_id, recipient_id, original_transplant_id, original_recipient_id }
       );
       await connection.commit();
@@ -889,7 +883,7 @@ exports.linkRecipient = async (req, res) => {
     try {
       await connection.execute(
         `INSERT INTO Receives
-         (Transplant_ID, transplant_id)
+         (Transplant_ID, Recipient_ID)
          VALUES (:transplant_id, :recipient_id)`,
         { transplant_id, recipient_id }
       );
@@ -909,7 +903,7 @@ exports.deleteReceive = async (req, res) => {
   try {
     const connection = await oracledb.getConnection();
     try {
-      await connection.execute(`DELETE FROM Receives WHERE transplant_id = :transplantId AND recipient_id = recipientId`, { transplantId, recipientId });
+      await connection.execute(`DELETE FROM Receives WHERE transplant_id = :transplantId AND recipient_id = :recipientId`, { transplantId, recipientId });
       await connection.commit();
       res.json({ success: true });
     } finally {

@@ -47,6 +47,7 @@ router.get('/hospitals/:id', service.getHospitalsById);
 router.post('/update-hospital', service.updateHospital);
 router.post('/insert-hospital', service.insertHospital);
 router.post('/record-donation', service.recordDonation);
+router.get('/donations', service.getDonations);
 router.delete('/delete-hospital/:id', service.deleteHospital);
 
 // Organs
