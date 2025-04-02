@@ -34,4 +34,32 @@ router.post('/record-transplant', service.recordTransplant);
 router.post('/update-transplant', service.updateTransplant);
 router.delete('/delete-transplant/:id', service.deleteTransplant);
 
+// Banks
+router.get('/banks', service.getBanks);
+router.get('/banks/:id', service.getBanksById);
+router.post('/update-bank', service.updateBank);
+router.post('/insert-bank', service.insertBank);
+router.delete('/delete-bank/:id', service.deleteBank);
+
+// Hospitals
+router.get('/hospitals', service.getHospitals);
+router.get('/hospitals/:id', service.getHospitalsById);
+router.post('/update-hospital', service.updateHospital);
+router.post('/insert-hospital', service.insertHospital);
+router.post('/record-donation', service.recordDonation);
+router.delete('/delete-hospital/:id', service.deleteHospital);
+
+// Organs
+router.get('/organs', service.getOrgans);
+router.get('/organs/:bankId/:organId', service.getOrgansById);
+router.post('update-organ', service.updateOrgan);
+router.post('insert-organ', service.insertOrgan);
+router.delete('/delete-organ/:bankId/:organId', service.deleteOrgan);
+
+// Receives
+router.get('/receives', service.getReceives);
+router.post('/update-receive', service.updateReceive);
+router.post('/link-recipient', service.linkRecipient);
+router.delete('/delete-receive/:transplantId/:recipientId', service.deleteReceive);
+
 module.exports = router;
