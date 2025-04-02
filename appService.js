@@ -446,7 +446,9 @@ exports.getBanks = async (req, res) => {
     const result = await db.query(
       `SELECT * FROM (
          SELECT a.*, ROWNUM rnum FROM (
-           SELECT * FROM organ_bank ORDER BY BankID
+           SELECT BankID AS bank_id, name, location, available_organs
+           FROM organ_bank
+           ORDER BY BankID
          ) a WHERE ROWNUM <= :max_row
        ) WHERE rnum > :min_row`,
       { max_row: offset + parseInt(limit), min_row: offset }
@@ -456,98 +458,80 @@ exports.getBanks = async (req, res) => {
 
     res.json({
       data: result.rows,
-      totalPages: Math.ceil(total.rows[0].count / limit)
+      totalPages: Math.ceil(total.rows[0].count / limit),
     });
   } catch (err) {
-    console.error(err);
+    console.error("Error in getBanks:", err);
     res.status(500).json({ success: false });
   }
-}
+};
 
 exports.getBanksById = async (req, res) => {
   const { id } = req.params;
   try {
-    const result = await db.query(`SELECT * FROM organ_bank WHERE BankID = :id`, { id });
+    const result = await db.query(
+      `SELECT BankID AS bank_id, name, location, available_organs
+       FROM organ_bank
+       WHERE BankID = :id`,
+      { id }
+    );
     res.json(result.rows[0]);
   } catch (err) {
-    console.error(err);
+    console.error("Error in getBanksById:", err);
     res.status(500).json({ success: false });
   }
 };
 
-exports.updateBank = async (req, res) => {
-  const {
-    bank_id, name, location, available_organs
-  } = req.body;
+exports.insertBank = async (req, res) => {
+  const { bank_id, name, location, available_organs } = req.body;
 
   try {
-    const connection = await oracledb.getConnection();
-    try {
-      await connection.execute(
-        `UPDATE organ_bank
-         SET name = :name, location = :location, available_organs = :available_organs
-         WHERE BankID = :bank_id`,
-        {
-          name, location, available_organs, bank_id
-        }
-      );
-      await connection.commit();
-      res.json({ success: true });
-    } finally {
-      await connection.close();
-    }
+    await db.query(
+      `INSERT INTO organ_bank (BankID, name, location, available_organs)
+       VALUES (:bank_id, :name, :location, :available_organs)`,
+      { bank_id, name, location, available_organs },
+      { autoCommit: true }
+    );
+    res.json({ success: true });
   } catch (err) {
-    console.error(err);
+    console.error("Error in insertBank:", err);
     res.json({ success: false });
   }
 };
 
-exports.insertBank = async (req, res) => {
-  const {
-    bank_id, name, location, available_organs
-  } = req.body;
-
-  const match_id = Math.floor(100000 + Math.random() * 900000); // simple random match id
+exports.updateBank = async (req, res) => {
+  const { bank_id, name, location, available_organs } = req.body;
 
   try {
-    const connection = await oracledb.getConnection();
-    try {
-      await connection.execute(
-        `INSERT INTO organ_bank
-         (BankID, name, location, available_organs)
-         VALUES (:bank_id, :name, :location, :available_organs)`,
-        {
-          bank_id, name, location, available_organs
-        }
-      );
-      await connection.commit();
-      res.json({ success: true });
-    } finally {
-      await connection.close();
-    }
+    await db.query(
+      `UPDATE organ_bank
+       SET name = :name, location = :location, available_organs = :available_organs
+       WHERE BankID = :bank_id`,
+      { name, location, available_organs, bank_id },
+      { autoCommit: true }
+    );
+    res.json({ success: true });
   } catch (err) {
-    console.error(err);
+    console.error("Error in updateBank:", err);
     res.json({ success: false });
   }
 };
 
 exports.deleteBank = async (req, res) => {
   const { id } = req.params;
+
   try {
-    const connection = await oracledb.getConnection();
-    try {
-      await connection.execute(`DELETE FROM organ_bank WHERE BankID = :id`, { id });
-      await connection.commit();
-      res.json({ success: true });
-    } finally {
-      await connection.close();
-    }
+    await db.query(
+      `DELETE FROM organ_bank WHERE BankID = :id`,
+      { id },
+      { autoCommit: true }
+    );
+    res.json({ success: true });
   } catch (err) {
-    console.error(err);
+    console.error("Error in deleteBank:", err);
     res.json({ success: false });
   }
 };
-
 
 // --------------------- HOSPITALS LOGIC ---------------------
 
@@ -925,7 +909,12 @@ exports.getMatches = async (req, res) => {
     const result = await db.query(
       `SELECT * FROM (
          SELECT a.*, ROWNUM rnum FROM (
-           SELECT * FROM Matching_System ORDER BY Match_ID
+           SELECT Match_ID AS match_id,
+                  Donor_ID AS donor_id,
+                  Recipient_ID AS recipient_id,
+                  Organ_Type AS organ_type
+           FROM Matching_System
+           ORDER BY Match_ID
          ) a WHERE ROWNUM <= :max_row
        ) WHERE rnum > :min_row`,
       { max_row: offset + parseInt(limit), min_row: offset }
@@ -939,7 +928,7 @@ exports.getMatches = async (req, res) => {
       totalPages: Math.ceil(totalCount / limit),
     });
   } catch (err) {
-    console.error(err);
+    console.error("Error in getMatches:", err);
     res.status(500).json({ success: false });
   }
 };
@@ -1000,20 +989,28 @@ exports.updateMatch = async (req, res) => {
 };
 
 exports.deleteMatch = async (req, res) => {
-  const { id } = req.params;
+  let { id } = req.params;
+
+  id = parseInt(id, 10);
+
+  if (isNaN(id)) {
+    return res.status(400).json({ success: false, message: "Invalid match ID" });
+  }
 
   try {
     await db.query(
       `DELETE FROM Matching_System WHERE Match_ID = :id`,
-      { id: Number(id) }
+      { id },
+      { autoCommit: true }
     );
 
     res.json({ success: true });
   } catch (err) {
-    console.error(err);
+    console.error("Error in deleteMatch:", err);
     res.status(500).json({ success: false });
   }
 };
+
 
 exports.generateMatches = async (req, res) => {
   try {

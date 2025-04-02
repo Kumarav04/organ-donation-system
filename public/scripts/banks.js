@@ -95,3 +95,8 @@ async function deleteBank(id) {
     alert('Server error.');
   }
 }
+
+window.onload = () => {
+  fetchBanks();
+  document.getElementById('addBankForm').addEventListener('submit', addBank);
+};

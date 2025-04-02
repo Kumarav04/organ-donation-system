@@ -10,10 +10,10 @@ async function fetchMatches(page = 1, pageSize = 10) {
     data.forEach(m => {
       const row = tbody.insertRow();
       row.innerHTML = `
-        <td>${m.MATCH_ID}</td>
-        <td>${m.DONOR_ID}</td>
-        <td>${m.RECIPIENT_ID}</td>
-        <td>${m.ORGAN_TYPE}</td>
+        <td>${m.match_id}</td>
+        <td>${m.donor_id}</td>
+        <td>${m.recipient_id}</td>
+        <td>${m.organ_type}</td>
         <td>
           <button onclick="prefillMatchForm(${m.MATCH_ID})">Update</button>
           <button onclick="deleteMatch(${m.MATCH_ID})">Delete</button>
@@ -90,10 +90,10 @@ function prefillMatchForm(matchId) {
   fetch(`/matches/${matchId}`)
     .then(res => res.json())
     .then(m => {
-      document.getElementById('matchId').value = m.MATCH_ID;
-      document.getElementById('donorId').value = m.DONOR_ID;
-      document.getElementById('recipientId').value = m.RECIPIENT_ID;
-      document.getElementById('organType').value = m.ORGAN_TYPE;
+      document.getElementById('matchId').value = m.match_id;
+      document.getElementById('donorId').value = m.donor_id;
+      document.getElementById('recipientId').value = m.recipient_id;
+      document.getElementById('organType').value = m.organ_type;
 
       isUpdateMode = true;
       document.querySelector('#matchForm button').textContent = 'Update Match';
