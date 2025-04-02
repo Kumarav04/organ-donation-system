@@ -347,7 +347,11 @@ exports.getTransplants = async (req, res) => {
 };
 
 exports.recordTransplant = async (req, res) => {
-  const { transplant_id, match_id, hospital_id, date, status } = req.body;
+  let { transplant_id, match_id, hospital_id, date, status } = req.body;
+
+  if (!transplant_id) {
+    transplant_id = Math.floor(100000 + Math.random() * 900000);
+  }
 
   try {
     const connection = await oracledb.getConnection();
@@ -359,23 +363,27 @@ exports.recordTransplant = async (req, res) => {
         { transplant_id, match_id, hospital_id, date, status }
       );
       await connection.commit();
-      res.json({ success: true });
+      res.json({ success: true, transplant_id });
     } finally {
       await connection.close();
     }
   } catch (err) {
-    console.error(err);
-    res.json({ success: false });
+    console.error("Insert Error:", err);
+    res.status(500).json({ success: false, error: err.message });
   }
 };
 
 exports.updateTransplant = async (req, res) => {
   const { transplant_id, match_id, hospital_id, date, status } = req.body;
 
+  if (!transplant_id) {
+    return res.status(400).json({ success: false, message: "Transplant ID is required." });
+  }
+
   try {
     const connection = await oracledb.getConnection();
     try {
-      await connection.execute(
+      const result = await connection.execute(
         `UPDATE Organ_Transplant
          SET Match_ID = :match_id, Hospital_ID = :hospital_id,
              Transplant_Date = TO_DATE(:date, 'YYYY-MM-DD'), Status = :status
@@ -383,13 +391,18 @@ exports.updateTransplant = async (req, res) => {
         { transplant_id, match_id, hospital_id, date, status }
       );
       await connection.commit();
+
+      if (result.rowsAffected === 0) {
+        return res.status(404).json({ success: false, message: "No transplant found." });
+      }
+
       res.json({ success: true });
     } finally {
       await connection.close();
     }
   } catch (err) {
-    console.error(err);
-    res.json({ success: false });
+    console.error("Update Error:", err);
+    res.status(500).json({ success: false, error: err.message });
   }
 };
 
