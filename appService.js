@@ -1038,6 +1038,114 @@ exports.generateMatches = async (req, res) => {
   }
 };
 
+//--------Matching Organ Info Logic----------------
+
+exports.getMatchOrganInfo = async (req, res) => {
+  const { page = 1, limit = 10 } = req.query;
+  const offset = (page - 1) * limit;
+
+  try {
+    const result = await db.query(
+      `SELECT * FROM (
+         SELECT a.*, ROWNUM rnum FROM (
+           SELECT * FROM Match_Organ_Info ORDER BY Match_ID
+         ) a WHERE ROWNUM <= :max_row
+       ) WHERE rnum > :min_row`,
+      { max_row: offset + parseInt(limit), min_row: offset }
+    );
+
+    const total = await db.query(`SELECT COUNT(*) AS count FROM Match_Organ_Info`);
+    const totalCount = total.rows[0] ? total.rows[0].COUNT : 0;
+
+    res.json({
+      data: result.rows,
+      totalPages: Math.ceil(totalCount / limit),
+    });
+  } catch (err) {
+    console.error("Error fetching match-organ-info:", err);
+    res.status(500).json({ success: false });
+  }
+};
+
+exports.getMatchOrganInfoById = async (req, res) => {
+  const { matchId } = req.params;
+
+  try {
+    const result = await db.query(
+      `SELECT * FROM Match_Organ_Info WHERE Match_ID = :matchId`,
+      { matchId }
+    );
+
+    if (result.rows.length > 0) {
+      res.json(result.rows[0]);
+    } else {
+      res.status(404).json({ success: false, message: "Match not found." });
+    }
+  } catch (err) {
+    console.error("Error fetching match-organ-info:", err);
+    res.status(500).json({ success: false });
+  }
+};
+
+exports.assignOrgan = async (req, res) => {
+  const { match_id, organ_id, bank_id, compatibility } = req.body;
+
+  try {
+    await db.query(
+      `INSERT INTO Match_Organ_Info (Match_ID, Organ_ID, Bank_ID, Compatibility)
+       VALUES (:match_id, :organ_id, :bank_id, :compatibility)`,
+      { match_id, organ_id, bank_id, compatibility }
+    );
+
+    res.json({ success: true, message: "Organ assigned successfully!" });
+  } catch (err) {
+    console.error("Error assigning organ:", err);
+    res.status(500).json({ success: false });
+  }
+};
+
+exports.updateMatchOrgan = async (req, res) => {
+  const { match_id, organ_id, bank_id, compatibility } = req.body;
+
+  try {
+    const result = await db.query(
+      `UPDATE Match_Organ_Info
+       SET Organ_ID = :organ_id, Bank_ID = :bank_id, Compatibility = :compatibility
+       WHERE Match_ID = :match_id`,
+      { match_id, organ_id, bank_id, compatibility }
+    );
+
+    if (result.rowsAffected > 0) {
+      res.json({ success: true, message: "Organ assignment updated!" });
+    } else {
+      res.status(404).json({ success: false, message: "Match not found." });
+    }
+  } catch (err) {
+    console.error("Error updating match-organ-info:", err);
+    res.status(500).json({ success: false });
+  }
+};
+
+exports.deleteMatchOrgan = async (req, res) => {
+  const { matchId } = req.params;
+
+  try {
+    const result = await db.query(
+      `DELETE FROM Match_Organ_Info WHERE Match_ID = :matchId`,
+      { matchId }
+    );
+
+    if (result.rowsAffected > 0) {
+      res.json({ success: true, message: "Organ assignment deleted!" });
+    } else {
+      res.status(404).json({ success: false, message: "Match not found." });
+    }
+  } catch (err) {
+    console.error("Error deleting match-organ-info:", err);
+    res.status(500).json({ success: false });
+  }
+};
+
 
 
 

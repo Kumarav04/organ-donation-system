@@ -71,4 +71,11 @@ router.post('/insert-match', service.insertMatch);
 router.post('/update-match', service.updateMatch);
 router.delete('/delete-match/:id', service.deleteMatch);
 
+// Match_Organ_Info
+router.get('/match-organ-info', service.getMatchOrganInfo);
+router.get('/match-organ-info/:matchId', service.getMatchOrganInfoById);
+router.post('/assign-organ', service.assignOrgan);
+router.post('/update-match-organ', service.updateMatchOrgan);
+router.delete('/delete-match-organ/:matchId', service.deleteMatchOrgan);
+
 module.exports = router;
