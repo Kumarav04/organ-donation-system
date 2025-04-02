@@ -355,8 +355,14 @@ exports.recordTransplant = async (req, res) => {
       await connection.execute(
         `INSERT INTO Organ_Transplant
          (Transplant_ID, Match_ID, Hospital_ID, Transplant_Date, Status)
-         VALUES (:transplant_id, :match_id, :hospital_id, TO_DATE(:date, 'YYYY-MM-DD'), :status)`,
-        { transplant_id, match_id, hospital_id, date, status }
+         VALUES (:transplant_id, :match_id, :hospital_id, TO_DATE(:transplant_date, 'YYYY-MM-DD'), :status)`,
+        {
+          transplant_id,
+          match_id,
+          hospital_id,
+          transplant_date: date, // fix binding key
+          status
+        }
       );
       await connection.commit();
       res.json({ success: true });
@@ -378,10 +384,17 @@ exports.updateTransplant = async (req, res) => {
       await connection.execute(
         `UPDATE Organ_Transplant
          SET Match_ID = :match_id, Hospital_ID = :hospital_id,
-             Transplant_Date = TO_DATE(:date, 'YYYY-MM-DD'), Status = :status
+             Transplant_Date = TO_DATE(:transplant_date, 'YYYY-MM-DD'), Status = :status
          WHERE Transplant_ID = :transplant_id`,
-        { transplant_id, match_id, hospital_id, date, status }
+        {
+          transplant_id,
+          match_id,
+          hospital_id,
+          transplant_date: date, // fix binding key
+          status
+        }
       );
+
       await connection.commit();
       res.json({ success: true });
     } finally {

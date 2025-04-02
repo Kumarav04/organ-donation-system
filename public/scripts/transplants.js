@@ -14,10 +14,10 @@ async function fetchTransplants(page = 1, pageSize = 10) {
         <td>${t.transplant_id}</td>
         <td>${t.match_id}</td>
         <td>${t.hospital_id}</td>
-        <td>${t.date}</td>
+        <td>${t.transplant_date}</td>
         <td>${t.status}</td>
         <td>
-          <button onclick="prefillTransplantForm(${t.transplant_id}, ${t.match_id}, ${t.hospital_id}, '${t.date}', '${t.status}')">Update</button>
+          <button onclick="prefillTransplantForm(${t.transplant_id}, ${t.match_id}, ${t.hospital_id}, '${t.transplant_date}', '${t.status}')">Update</button>
           <button onclick="deleteTransplant(${t.transplant_id})">Delete</button>
         </td>
       `;
@@ -85,11 +85,19 @@ function prefillTransplantForm(id, matchId, hospitalId, date, status) {
 
   document.getElementById('matchId').value = matchId;
   document.getElementById('hospitalId').value = hospitalId;
-  document.getElementById('date').value = date;
+
+  // Convert Oracle date string or JS Date to YYYY-MM-DD
+  const parsedDate = new Date(date);
+  const yyyy = parsedDate.getFullYear();
+  const mm = String(parsedDate.getMonth() + 1).padStart(2, '0');
+  const dd = String(parsedDate.getDate()).padStart(2, '0');
+  document.getElementById('date').value = `${yyyy}-${mm}-${dd}`;
+
   document.getElementById('status').value = status;
 
   document.querySelector('#recordTransplantForm button').textContent = 'Update Transplant';
 }
+
 
 async function deleteTransplant(id) {
   if (!confirm('Are you sure you want to delete this transplant?')) return;
