@@ -1,38 +1,27 @@
 const db = require('./db'); // Oracle DB wrapper
 const oracledb = require('oracledb');
 
+// Donor service logic using unified Donors table
+
 exports.getDonors = async (req, res) => {
   try {
-    const livingResult = await db.query(`
-      SELECT
-        donor_id AS donor_id,
-        name AS name,
-        age AS age,
-        contact AS contact,
-        sex AS sex,
-        organs_donated AS organs_donated,
-        blood_group AS blood_group,
-        'living' AS donor_type
-      FROM living
-    `);
-
-    const deceasedResult = await db.query(`
-      SELECT
-        donor_id AS donor_id,
-        name AS name,
-        age AS age,
-        contact AS contact,
-        sex AS sex,
-        organs_donated AS organs_donated,
-        blood_group AS blood_group,
-        'deceased' AS donor_type
-      FROM deceased
-    `);
-
-    const allDonors = [...livingResult.rows, ...deceasedResult.rows];
+    const result = await db.query(
+      `SELECT
+         donor_id,
+         donor_type,
+         name,
+         age,
+         contact,
+         sex,
+         organs_donated,
+         blood_group,
+         health_status,
+         TO_CHAR(date_of_passing, 'YYYY-MM-DD') AS date_of_passing
+       FROM Donors`
+    );
 
     res.json({
-      data: allDonors,
+      data: result.rows,
       totalPages: 1
     });
   } catch (err) {
@@ -41,22 +30,17 @@ exports.getDonors = async (req, res) => {
   }
 };
 
+
 exports.getDonorById = async (req, res) => {
   const { id } = req.params;
   try {
-    const living = await db.query(`SELECT * FROM living WHERE donor_id = :id`, { id });
-    if (living.rows.length > 0) {
-      res.json({ ...living.rows[0], donor_type: 'living' });
-      return;
-    }
+    const result = await db.query(`SELECT * FROM Donors WHERE donor_id = :id`, { id });
 
-    const deceased = await db.query(`SELECT * FROM deceased WHERE donor_id = :id`, { id });
-    if (deceased.rows.length > 0) {
-      res.json({ ...deceased.rows[0], donor_type: 'deceased' });
-      return;
+    if (result.rows.length > 0) {
+      res.json(result.rows[0]);
+    } else {
+      res.status(404).json({ success: false, message: 'Donor not found' });
     }
-
-    res.status(404).json({ success: false, message: 'Donor not found' });
   } catch (err) {
     console.error(err);
     res.status(500).json({ success: false });
@@ -70,34 +54,25 @@ exports.insertDonor = async (req, res) => {
   } = req.body;
 
   try {
-    await oracledb.getConnection(async (err, connection) => {
-      if (err) throw err;
-
-      try {
-        if (donor_type === 'living') {
-          await connection.execute(
-            `INSERT INTO living
-             (donor_id, name, age, contact, sex, organs_donated, blood_group, health_status)
-             VALUES (:donor_id, :name, :age, :contact, :sex, :organs_donated, :blood_group, :health_status)`,
-            { donor_id, name, age, contact, sex, organs_donated, blood_group, health_status }
-          );
-        } else if (donor_type === 'deceased') {
-          await connection.execute(
-            `INSERT INTO deceased
-             (donor_id, name, age, contact, sex, organs_donated, blood_group, date_of_passing)
-             VALUES (:donor_id, :name, :age, :contact, :sex, :organs_donated, :blood_group, :date_of_passing)`,
-            { donor_id, name, age, contact, sex, organs_donated, blood_group, date_of_passing: date_of_passing ? new Date(date_of_passing) : null }
-          );
-        }
-        await connection.commit();
-        res.json({ success: true });
-      } catch (innerErr) {
-        console.error(innerErr);
-        res.json({ success: false });
-      } finally {
-        await connection.close();
-      }
-    });
+    await db.query(
+      `INSERT INTO Donors
+       (donor_id, donor_type, name, age, contact, sex, organs_donated, blood_group, health_status, date_of_passing)
+       VALUES (:donor_id, :donor_type, :name, :age, :contact, :sex, :organs_donated, :blood_group, :health_status, TO_DATE(:date_of_passing, 'YYYY-MM-DD'))`,
+      {
+        donor_id,
+        donor_type,
+        name,
+        age,
+        contact,
+        sex,
+        organs_donated,
+        blood_group,
+        health_status,
+        date_of_passing
+      },
+      { autoCommit: true }
+    );
+    res.json({ success: true });
   } catch (err) {
     console.error(err);
     res.json({ success: false });
@@ -111,42 +86,39 @@ exports.updateDonor = async (req, res) => {
   } = req.body;
 
   try {
-    await oracledb.getConnection(async (err, connection) => {
-      if (err) throw err;
+    await db.query(
+      `MERGE INTO Donors d
+       USING DUAL ON (d.donor_id = :donor_id)
+       WHEN MATCHED THEN UPDATE SET
+         donor_type = :donor_type,
+         name = :name,
+         age = :age,
+         contact = :contact,
+         sex = :sex,
+         organs_donated = :organs_donated,
+         blood_group = :blood_group,
+         health_status = :health_status,
+         date_of_passing = TO_DATE(:date_of_passing, 'YYYY-MM-DD')
+       WHEN NOT MATCHED THEN INSERT
+         (donor_id, donor_type, name, age, contact, sex, organs_donated, blood_group, health_status, date_of_passing)
+       VALUES
+         (:donor_id, :donor_type, :name, :age, :contact, :sex, :organs_donated, :blood_group, :health_status, TO_DATE(:date_of_passing, 'YYYY-MM-DD'))`,
+      {
+        donor_id,
+        donor_type,
+        name,
+        age,
+        contact,
+        sex,
+        organs_donated,
+        blood_group,
+        health_status,
+        date_of_passing
+      },
+      { autoCommit: true }
+    );
 
-      try {
-        if (donor_type === 'living') {
-          await connection.execute(`DELETE FROM deceased WHERE donor_id = :donor_id`, { donor_id });
-          await connection.execute(
-            `MERGE INTO living l
-             USING DUAL ON (l.donor_id = :donor_id)
-             WHEN MATCHED THEN UPDATE SET name = :name, age = :age, contact = :contact, sex = :sex,
-               organs_donated = :organs_donated, blood_group = :blood_group, health_status = :health_status
-             WHEN NOT MATCHED THEN INSERT (donor_id, name, age, contact, sex, organs_donated, blood_group, health_status)
-             VALUES (:donor_id, :name, :age, :contact, :sex, :organs_donated, :blood_group, :health_status)`,
-            { donor_id, name, age, contact, sex, organs_donated, blood_group, health_status }
-          );
-        } else if (donor_type === 'deceased') {
-          await connection.execute(`DELETE FROM living WHERE donor_id = :donor_id`, { donor_id });
-          await connection.execute(
-            `MERGE INTO deceased d
-             USING DUAL ON (d.donor_id = :donor_id)
-             WHEN MATCHED THEN UPDATE SET name = :name, age = :age, contact = :contact, sex = :sex,
-               organs_donated = :organs_donated, blood_group = :blood_group, date_of_passing = :date_of_passing
-             WHEN NOT MATCHED THEN INSERT (donor_id, name, age, contact, sex, organs_donated, blood_group, date_of_passing)
-             VALUES (:donor_id, :name, :age, :contact, :sex, :organs_donated, :blood_group, :date_of_passing)`,
-            { donor_id, name, age, contact, sex, organs_donated, blood_group, date_of_passing }
-          );
-        }
-        await connection.commit();
-        res.json({ success: true });
-      } catch (innerErr) {
-        console.error(innerErr);
-        res.json({ success: false });
-      } finally {
-        await connection.close();
-      }
-    });
+    res.json({ success: true });
   } catch (err) {
     console.error(err);
     res.json({ success: false });
@@ -156,22 +128,9 @@ exports.updateDonor = async (req, res) => {
 exports.deleteDonor = async (req, res) => {
   const { id } = req.params;
   try {
-    await oracledb.getConnection(async (err, connection) => {
-      if (err) throw err;
-
-      try {
-        await connection.execute(`DELETE FROM consent_gives WHERE donor_id = :id`, { id });
-        await connection.execute(`DELETE FROM living WHERE donor_id = :id`, { id });
-        await connection.execute(`DELETE FROM deceased WHERE donor_id = :id`, { id });
-        await connection.commit();
-        res.json({ success: true });
-      } catch (innerErr) {
-        console.error(innerErr);
-        res.json({ success: false });
-      } finally {
-        await connection.close();
-      }
-    });
+    await db.query(`DELETE FROM consent_gives WHERE donor_id = :id`, { id }, { autoCommit: true });
+    await db.query(`DELETE FROM Donors WHERE donor_id = :id`, { id }, { autoCommit: true });
+    res.json({ success: true });
   } catch (err) {
     console.error(err);
     res.json({ success: false });
@@ -180,28 +139,15 @@ exports.deleteDonor = async (req, res) => {
 
 exports.insertConsent = async (req, res) => {
   const { donor_id, type, date: consent_date, provider } = req.body;
+
   try {
-    await oracledb.getConnection(async (err, connection) => {
-      if (err) throw err;
-
-      try {
-        const jsConsentDate = consent_date ? new Date(consent_date) : null;
-
-        await connection.execute(
-          `INSERT INTO consent_gives (donor_id, type, consent_date, provider)
-           VALUES (:donor_id, :type, :consent_date, :provider)`,
-          { donor_id, type, consent_date: jsConsentDate, provider }
-        );
-
-        await connection.commit();
-        res.json({ success: true });
-      } catch (innerErr) {
-        console.error(innerErr);
-        res.json({ success: false });
-      } finally {
-        await connection.close();
-      }
-    });
+    await db.query(
+      `INSERT INTO consent_gives (donor_id, type, consent_date, provider)
+       VALUES (:donor_id, :type, TO_DATE(:consent_date, 'YYYY-MM-DD'), :provider)`,
+      { donor_id, type, consent_date, provider },
+      { autoCommit: true }
+    );
+    res.json({ success: true });
   } catch (err) {
     console.error(err);
     res.json({ success: false });
@@ -252,16 +198,14 @@ exports.insertRecipient = async (req, res) => {
     organs_required, blood_group
   } = req.body;
 
-  const match_id = Math.floor(100000 + Math.random() * 900000); // simple random match id
-
   try {
     const connection = await oracledb.getConnection();
     try {
       await connection.execute(
         `INSERT INTO recipient_pairs_with_donor
-         (recipient_id, match_id, name, age, contact, sex, organs_required, blood_group)
-         VALUES (:recipient_id, :match_id, :name, :age, :contact, :sex, :organs_required, :blood_group)`,
-        { recipient_id, match_id, name, age, contact, sex, organs_required, blood_group }
+         (recipient_id, name, age, contact, sex, organs_required, blood_group)
+         VALUES (:recipient_id, :name, :age, :contact, :sex, :organs_required, :blood_group)`,
+        { recipient_id, name, age, contact, sex, organs_required, blood_group }
       );
       await connection.commit();
       res.json({ success: true });
@@ -549,6 +493,28 @@ exports.deleteBank = async (req, res) => {
   }
 };
 
+exports.getStoredOrgansByBank = async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const result = await db.query(
+      `SELECT os.Organ_ID AS organ_id,
+              os.Organ_Type AS organ_type,
+              os.Temperature AS temperature,
+              TO_CHAR(os.Storage_Date, 'YYYY-MM-DD') AS storage_date,
+              TO_CHAR(os.Expiry_Date, 'YYYY-MM-DD') AS expiry_date
+       FROM Organ_Stores os
+       WHERE os.Bank_ID = :id`,
+      { id }
+    );
+
+    res.json({ organs: result.rows });
+  } catch (err) {
+    console.error("Error in getStoredOrgansByBank:", err);
+    res.status(500).json({ success: false });
+  }
+};
+
 // --------------------- HOSPITALS LOGIC ---------------------
 
 exports.getHospitals = async (req, res) => {
@@ -697,127 +663,123 @@ exports.getOrgans = async (req, res) => {
     const result = await db.query(
       `SELECT * FROM (
          SELECT a.*, ROWNUM rnum FROM (
-           SELECT * FROM Organ_Stores ORDER BY Bank_ID, Organ_ID
+           SELECT Organ_ID, Organ_Type, Bank_ID, Temperature,
+                  TO_CHAR(Storage_Date, 'YYYY-MM-DD') AS Storage_Date,
+                  TO_CHAR(Expiry_Date, 'YYYY-MM-DD') AS Expiry_Date
+           FROM Organ_Stores ORDER BY Organ_ID
          ) a WHERE ROWNUM <= :max_row
        ) WHERE rnum > :min_row`,
       { max_row: offset + parseInt(limit), min_row: offset }
     );
 
-    const total = await db.query(`SELECT COUNT(*) AS count FROM Organ_Stores`);
+    const countResult = await db.query(`SELECT COUNT(*) AS count FROM Organ_Stores`);
+    const totalCount = countResult.rows[0].count;
 
     res.json({
       data: result.rows,
-      totalPages: Math.ceil(total.rows[0].count / limit)
+      totalPages: Math.ceil(totalCount / limit)
     });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false });
-  }
-}
-
-exports.getOrgansById = async (req, res) => {
-  const { bankId, organId } = req.params;
-  try {
-    const result = await db.query(`SELECT * FROM Organ_Stores WHERE Bank_ID = :bankId AND Organ_ID = :organId`,
-      { bankId, organId }
-    );
-    res.json(result.rows[0]);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false });
+    console.error("Error fetching organs:", err);
+    res.status(500).json({ success: false, message: "Server error." });
   }
 };
 
-exports.updateOrgan = async (req, res) => {
-  const {
-    organ_id,
-    organ_type,
-    bank_id,
-    temperature,
-    storage_date,
-    expiry_date
-  } = req.body;
+exports.getOrganById = async (req, res) => {
+  const { bankId, organId } = req.params;
 
   try {
-    const connection = await oracledb.getConnection();
-    try {
-      await connection.execute(
-        `UPDATE Organ_Stores
-         SET organ_type = :organ_type, temperature = :temperature, storage_date = :storage_date, expiry_date = :expiry_date
-         WHERE organ_id = :organ_id AND bank_id = :bank_id`,
-        {
-          organ_type,
-          temperature,
-          storage_date,
-          expiry_date,
-          organ_id,
-          bank_id,
-        }
-      );
-      await connection.commit();
-      res.json({ success: true });
-    } finally {
-      await connection.close();
+    const result = await db.query(
+      `SELECT Organ_ID, Organ_Type, Bank_ID, Temperature,
+              TO_CHAR(Storage_Date, 'YYYY-MM-DD') AS Storage_Date,
+              TO_CHAR(Expiry_Date, 'YYYY-MM-DD') AS Expiry_Date
+       FROM Organ_Stores WHERE Organ_ID = :organId AND Bank_ID = :bankId`,
+      { organId, bankId }
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, message: "Organ not found." });
     }
+
+    res.json(result.rows[0]);
   } catch (err) {
-    console.error(err);
-    res.json({ success: false });
+    console.error("Error fetching organ:", err);
+    res.status(500).json({ success: false, message: "Server error." });
   }
 };
 
 exports.insertOrgan = async (req, res) => {
-  const {
-    organ_id,
-    organ_type,
-    bank_id,
-    temperature,
-    storage_date,
-    expiry_date
-  } = req.body;
-
-  const match_id = Math.floor(100000 + Math.random() * 900000); // simple random match id
+  const { organ_type, bank_id, temperature, storage_date, expiry_date } = req.body;
 
   try {
-    const connection = await oracledb.getConnection();
-    try {
-      await connection.execute(
-        `INSERT INTO Organ_Stores
-         (organ_id, bank_id, organ_type, temperature, storage_date, expiry_date)
-         VALUES (:organ_id, :bank_id, :organ_type, :temperature, :storage_date, :expiry_date)`,
-        {
-          organ_id,
-          bank_id,
-          organ_type,
-          temperature,
-          storage_date,
-          expiry_date
-        }
-      );
-      await connection.commit();
-      res.json({ success: true });
-    } finally {
-      await connection.close();
-    }
+    const newOrganIdResult = await db.query(
+      `SELECT NVL(MAX(Organ_ID), 300) + 1 AS NewID FROM Organ_Stores`
+    );
+    const organ_id = newOrganIdResult.rows[0].newid;
+
+    await db.query(
+      `INSERT INTO Organ_Stores (Organ_ID, Organ_Type, Bank_ID, Temperature, Storage_Date, Expiry_Date)
+       VALUES (:organ_id, :organ_type, :bank_id, :temperature, TO_DATE(:storage_date, 'YYYY-MM-DD'), TO_DATE(:expiry_date, 'YYYY-MM-DD'))`,
+      { organ_id, organ_type, bank_id, temperature, storage_date, expiry_date },
+      { autoCommit: true }
+    );
+
+    res.json({ success: true, message: "Organ inserted!" });
   } catch (err) {
-    console.error(err);
-    res.json({ success: false });
+    console.error("Error inserting organ:", err);
+    res.status(500).json({ success: false, message: "Server error." });
+  }
+};
+
+exports.updateOrgan = async (req, res) => {
+  const { organ_id, organ_type, bank_id, temperature, storage_date, expiry_date } = req.body;
+
+  try {
+    const check = await db.query(
+      `SELECT 1 FROM Organ_Stores WHERE Organ_ID = :organ_id AND Bank_ID = :bank_id`,
+      { organ_id, bank_id }
+    );
+
+    if (check.rows.length === 0) {
+      return res.status(404).json({ success: false, message: "Organ not found." });
+    }
+
+    await db.query(
+      `UPDATE Organ_Stores
+       SET Organ_Type = :organ_type,
+           Temperature = :temperature,
+           Storage_Date = TO_DATE(:storage_date, 'YYYY-MM-DD'),
+           Expiry_Date = TO_DATE(:expiry_date, 'YYYY-MM-DD')
+       WHERE Organ_ID = :organ_id AND Bank_ID = :bank_id`,
+      { organ_id, organ_type, bank_id, temperature, storage_date, expiry_date },
+      { autoCommit: true }
+    );
+
+    res.json({ success: true, message: "Organ updated!" });
+  } catch (err) {
+    console.error("Error updating organ:", err);
+    res.status(500).json({ success: false, message: "Server error." });
   }
 };
 
 exports.deleteOrgan = async (req, res) => {
   const { bankId, organId } = req.params;
+
   try {
-    const connection = await oracledb.getConnection();
-    try {
-      await connection.execute(`DELETE FROM Organ_Stores WHERE Bank_ID = :bankId AND Organ_ID = :organId`, { bankId, organId });
-      await connection.commit();
-      res.json({ success: true });
-    } finally {
-      await connection.close();
+    const result = await db.query(
+      `DELETE FROM Organ_Stores WHERE Organ_ID = :organId AND Bank_ID = :bankId`,
+      { organId, bankId },
+      { autoCommit: true }
+    );
+
+    if (result.rowsAffected && result.rowsAffected > 0) {
+      res.json({ success: true, message: "Organ deleted." });
+    } else {
+      res.status(404).json({ success: false, message: "Organ not found." });
     }
   } catch (err) {
-    console.error(err);
-    res.json({ success: false });
+    console.error("Error deleting organ:", err);
+    res.status(500).json({ success: false, message: "Server error." });
   }
 };
 
@@ -1054,148 +1016,6 @@ exports.generateMatches = async (req, res) => {
   }
 };
 
-//--------Matching Organ Info Logic----------------
-
-exports.getMatchOrganInfo = async (req, res) => {
-  const { page = 1, limit = 10 } = req.query;
-  const offset = (page - 1) * limit;
-
-  try {
-    const result = await db.query(
-      `SELECT Match_ID, Organ_ID, Bank_ID, Compatibility FROM (
-         SELECT a.*, ROWNUM rnum FROM (
-           SELECT * FROM Match_Organ_Info ORDER BY Match_ID
-         ) a WHERE ROWNUM <= :max_row
-       ) WHERE rnum > :min_row`,
-      { max_row: offset + parseInt(limit), min_row: offset }
-    );
-
-    const total = await db.query(`SELECT COUNT(*) AS count FROM Match_Organ_Info`);
-    const totalCount = total.rows.length > 0 ? total.rows[0].COUNT : 0;
-
-    res.json({
-      data: result.rows,
-      totalPages: Math.ceil(totalCount / limit),
-    });
-  } catch (err) {
-    console.error("❌ Error fetching match-organ-info:", err);
-    res.status(500).json({ success: false, message: "Server error." });
-  }
-};
-
-// 🟢 Fetch match-organ-info by ID
-exports.getMatchOrganInfoById = async (req, res) => {
-  const { matchId } = req.params;
-
-  try {
-    const result = await db.query(
-      `SELECT * FROM Match_Organ_Info WHERE Match_ID = :matchId`,
-      { matchId }
-    );
-
-    if (result.rows.length > 0) {
-      res.json(result.rows[0]);
-    } else {
-      res.status(404).json({ success: false, message: "Match ID not found." });
-    }
-  } catch (err) {
-    console.error("❌ Error fetching match-organ-info by ID:", err);
-    res.status(500).json({ success: false, message: "Server error." });
-  }
-};
-
-// 🟢 Assign organ to match
-exports.assignOrgan = async (req, res) => {
-  const { match_id, organ_id, bank_id, compatibility } = req.body;
-
-  try {
-    // 🔎 Check if Match_ID exists
-    const matchCheck = await db.query(
-      `SELECT 1 FROM Matching_System WHERE Match_ID = :match_id`,
-      { match_id }
-    );
-    if (matchCheck.rows.length === 0) {
-      return res.status(400).json({ success: false, message: "❌ Match ID does not exist." });
-    }
-
-    // 🔎 Check if Bank_ID exists
-    const bankCheck = await db.query(
-      `SELECT 1 FROM Organ_Bank WHERE BankID = :bank_id`,
-      { bank_id }
-    );
-    if (bankCheck.rows.length === 0) {
-      return res.status(400).json({ success: false, message: "❌ Bank ID does not exist." });
-    }
-
-    // ✅ Insert new organ match
-    await db.query(
-      `INSERT INTO Match_Organ_Info (Match_ID, Organ_ID, Bank_ID, Compatibility)
-       VALUES (:match_id, :organ_id, :bank_id, :compatibility)`,
-      { match_id, organ_id, bank_id, compatibility }
-    );
-
-    res.json({ success: true, message: "✅ Organ assigned successfully!" });
-  } catch (err) {
-    console.error("❌ Error assigning organ:", err);
-    res.status(500).json({ success: false, message: "Server error." });
-  }
-};
-
-// 🟢 Update existing organ match
-exports.updateMatchOrgan = async (req, res) => {
-  const { match_id, organ_id, bank_id, compatibility } = req.body;
-
-  try {
-    // 🔎 Check if Match_ID exists
-    const checkMatch = await db.query(
-      `SELECT 1 FROM Match_Organ_Info WHERE Match_ID = :match_id`,
-      { match_id }
-    );
-
-    if (checkMatch.rows.length === 0) {
-      return res.status(404).json({ success: false, message: "❌ Match ID not found." });
-    }
-
-    // ✅ Perform update
-    const updateResult = await db.query(
-      `UPDATE Match_Organ_Info
-       SET Organ_ID = :organ_id, Bank_ID = :bank_id, Compatibility = :compatibility
-       WHERE Match_ID = :match_id`,
-      { match_id, organ_id, bank_id, compatibility }
-    );
-
-    // 🔎 Verify if any rows were actually updated
-    if (updateResult.rowsAffected && updateResult.rowsAffected === 0) {
-      return res.status(400).json({ success: false, message: "❌ No update performed." });
-    }
-
-    res.json({ success: true, message: "✅ Organ assignment updated!" });
-  } catch (err) {
-    console.error("❌ Error updating match-organ-info:", err);
-    res.status(500).json({ success: false, message: "Server error." });
-  }
-};
-
-// 🟢 Delete organ match by ID
-exports.deleteMatchOrgan = async (req, res) => {
-  const { matchId } = req.params;
-
-  try {
-    const result = await db.query(
-      `DELETE FROM Match_Organ_Info WHERE Match_ID = :matchId`,
-      { matchId }
-    );
-
-    if (result.rowsAffected && result.rowsAffected > 0) {
-      res.json({ success: true, message: "✅ Organ assignment deleted!" });
-    } else {
-      res.status(404).json({ success: false, message: "❌ Match ID not found." });
-    }
-  } catch (err) {
-    console.error("❌ Error deleting match-organ-info:", err);
-    res.status(500).json({ success: false, message: "Server error." });
-  }
-};
 
 
 

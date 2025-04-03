@@ -1,11 +1,27 @@
+let isUpdateMode = false;
+
 async function fetchDonors(page = 1, pageSize = 10) {
   try {
-    const res = await fetch(`/donors?page=${page}&limit=${pageSize}`);
+    const res = await fetch(`/donors`);
+    if (!res.ok) throw new Error(`Fetch failed with status: ${res.status}`);
+
     const { data, totalPages } = await res.json();
+
+    console.log(`Total donors received: ${data.length}`);
+    console.log("Raw donor data:", data);
 
     const tbody = document.querySelector('#donorTable tbody');
     tbody.innerHTML = '';
-    data.forEach(d => {
+
+    if (data.length === 0) {
+      const row = tbody.insertRow();
+      row.innerHTML = `<td colspan="11">No donors found.</td>`;
+      return;
+    }
+
+    data.forEach((d, index) => {
+      console.log(`🔄 Rendering donor [${index}]:`, d);
+
       const row = tbody.insertRow();
       row.innerHTML = `
         <td>${d.donor_id}</td>
@@ -15,6 +31,9 @@ async function fetchDonors(page = 1, pageSize = 10) {
         <td>${d.sex}</td>
         <td>${d.organs_donated}</td>
         <td>${d.blood_group}</td>
+        <td>${d.donor_type}</td>
+        <td>${d.health_status || '-'}</td>
+        <td>${d.date_of_passing || '-'}</td>
         <td>
           <button onclick="showConsentForm(${d.donor_id})">Consent</button>
           <button onclick="prefillForm(${d.donor_id})">Update</button>
@@ -25,7 +44,7 @@ async function fetchDonors(page = 1, pageSize = 10) {
 
     renderPaginationControls(page, totalPages);
   } catch (err) {
-    console.error('Failed to fetch donors:', err);
+    console.error('Error during fetchDonors():', err);
   }
 }
 
@@ -75,6 +94,8 @@ async function addDonor(event) {
     if (result.success) {
       fetchDonors();
       document.getElementById('addDonorForm').reset();
+      document.getElementById('livingFields').style.display = 'none';
+      document.getElementById('deceasedFields').style.display = 'none';
       isUpdateMode = false;
       document.querySelector('#addDonorForm button').textContent = 'Add Donor';
     }
@@ -82,8 +103,6 @@ async function addDonor(event) {
     document.getElementById('addDonorMsg').textContent = 'Server error.';
   }
 }
-
-let isUpdateMode = false;
 
 function prefillForm(donorId) {
   fetch(`/donors/${donorId}`)
@@ -96,14 +115,13 @@ function prefillForm(donorId) {
       document.getElementById('sex').value = d.sex;
       document.getElementById('organs').value = d.organs_donated;
       document.getElementById('bloodGroup').value = d.blood_group;
+      document.getElementById('donorType').value = d.donor_type;
 
-      if (d.donor_type === 'living') {
-        document.getElementById('donorType').value = 'living';
+      if (d.donor_type === 'Living') {
         document.getElementById('healthStatus').value = d.health_status;
         document.getElementById('livingFields').style.display = 'block';
         document.getElementById('deceasedFields').style.display = 'none';
       } else {
-        document.getElementById('donorType').value = 'deceased';
         document.getElementById('dateOfPassing').value = d.date_of_passing;
         document.getElementById('livingFields').style.display = 'none';
         document.getElementById('deceasedFields').style.display = 'block';
@@ -132,7 +150,6 @@ async function deleteDonor(donorId) {
   }
 }
 
-// Consent form logic
 function showConsentForm(donorId) {
   const consentType = prompt('Consent Type:');
   const consentDate = prompt('Consent Date (YYYY-MM-DD):');
@@ -165,7 +182,10 @@ window.onload = () => {
 
   document.getElementById('donorType').addEventListener('change', (e) => {
     const type = e.target.value;
-    document.getElementById('livingFields').style.display = type === 'living' ? 'block' : 'none';
-    document.getElementById('deceasedFields').style.display = type === 'deceased' ? 'block' : 'none';
+    document.getElementById('livingFields').style.display = type === 'Living' ? 'block' : 'none';
+    document.getElementById('deceasedFields').style.display = type === 'Deceased' ? 'block' : 'none';
   });
+
+  document.getElementById('livingFields').style.display = 'block';
+  document.getElementById('deceasedFields').style.display = 'none';
 };

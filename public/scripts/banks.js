@@ -96,6 +96,31 @@ async function deleteBank(id) {
   }
 }
 
+async function viewStoredOrgans(bankId) {
+  try {
+    const res = await fetch(`/banks/${bankId}/stored-organs`);
+    const { organs } = await res.json();
+
+    const tbody = document.querySelector('#storedOrgansTable tbody');
+    tbody.innerHTML = '';
+    organs.forEach(o => {
+      const row = tbody.insertRow();
+      row.innerHTML = `
+        <td>${o.organ_id}</td>
+        <td>${o.organ_type}</td>
+        <td>${o.temperature} °C</td>
+        <td>${o.storage_date}</td>
+        <td>${o.expiry_date}</td>
+      `;
+    });
+
+    document.getElementById('organStoreModal').style.display = 'block';
+  } catch (err) {
+    alert('Failed to load stored organs.');
+  }
+}
+
+
 window.onload = () => {
   fetchBanks();
   document.getElementById('addBankForm').addEventListener('submit', addBank);

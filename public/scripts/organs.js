@@ -3,6 +3,7 @@ let isUpdateMode = false;
 async function fetchOrgans(page = 1, pageSize = 10) {
   try {
     const res = await fetch(`/organs?page=${page}&limit=${pageSize}`);
+    if (!res.ok) throw new Error(`Failed to fetch organs: ${res.status} ${res.statusText}`);
     const { data, totalPages } = await res.json();
 
     const tbody = document.querySelector('#organTable tbody');
@@ -25,7 +26,7 @@ async function fetchOrgans(page = 1, pageSize = 10) {
 
     renderPaginationControls(page, totalPages);
   } catch (err) {
-    console.error('Failed to fetch organs:', err);
+    console.error('Error during fetchOrgans():', err);
   }
 }
 
@@ -64,9 +65,11 @@ async function addOrgan(event) {
     });
 
     const result = await res.json();
+    console.log(`Response from ${endpoint}:`, result);
+
     document.getElementById('addOrganMsg').textContent = result.success
       ? (isUpdateMode ? 'Organ updated!' : 'Organ stored!')
-      : 'Operation failed.';
+      : `Operation failed: ${result.error || 'Unknown error'}`;
 
     if (result.success) {
       fetchOrgans();
@@ -75,13 +78,17 @@ async function addOrgan(event) {
       document.querySelector('#addOrganForm button').textContent = 'Store Organ';
     }
   } catch (err) {
+    console.error(`Error during ${endpoint}:`, err);
     document.getElementById('addOrganMsg').textContent = 'Server error.';
   }
 }
 
 function prefillOrganForm(organId, bankId) {
   fetch(`/organs/${bankId}/${organId}`)
-    .then(res => res.json())
+    .then(res => {
+      if (!res.ok) throw new Error(`Failed to fetch organ: ${res.status}`);
+      return res.json();
+    })
     .then(o => {
       if (!document.getElementById('organId')) {
         const hiddenInput = document.createElement('input');
@@ -101,7 +108,8 @@ function prefillOrganForm(organId, bankId) {
 
       isUpdateMode = true;
       document.querySelector('#addOrganForm button').textContent = 'Update Organ';
-    });
+    })
+    .catch(err => console.error('Error in prefillOrganForm:', err));
 }
 
 async function deleteOrgan(organId, bankId) {
@@ -112,12 +120,14 @@ async function deleteOrgan(organId, bankId) {
       method: 'DELETE'
     });
     const result = await res.json();
+    console.log('Delete response:', result);
     if (result.success) {
       fetchOrgans();
     } else {
-      alert('Delete failed.');
+      alert('Delete failed: ' + (result.error || 'Unknown error'));
     }
   } catch (err) {
+    console.error('Error during deleteOrgan:', err);
     alert('Server error.');
   }
 }
