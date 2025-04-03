@@ -53,6 +53,8 @@ router.post('/insert-hospital', service.insertHospital);
 router.post('/record-donation', service.recordDonation);
 router.get('/donations', service.getDonations);
 router.delete('/delete-hospital/:id', service.deleteHospital);
+router.get('/hospitals-above-avg-transplants', service.getHospitalsAboveAvgTransplants);
+
 
 // Organs
 router.get('/organs', service.getOrgans);

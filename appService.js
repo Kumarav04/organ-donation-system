@@ -689,6 +689,27 @@ exports.getDonations = async (req, res) => {
   }
 };
 
+exports.getHospitalsAboveAvgTransplants = async (req, res) => {
+  try {
+    const result = await db.query(
+      `SELECT h.hospital_id, h.name, h.location, COUNT(t.transplant_id) AS transplant_count
+       FROM Hospital h
+       JOIN Organ_Transplant t ON h.hospital_id = t.hospital_id
+       GROUP BY h.hospital_id, h.name, h.location
+       HAVING COUNT(t.transplant_id) > (
+           SELECT AVG(transplant_count)
+           FROM (SELECT COUNT(transplant_id) AS transplant_count FROM Organ_Transplant GROUP BY hospital_id)
+       )`
+    );
+
+    res.json({ success: true, hospitals: result.rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ success: false });
+  }
+};
+
+
 
 // --------------------- ORGANS LOGIC ---------------------
 exports.getOrgans = async (req, res) => {
