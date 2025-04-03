@@ -1046,7 +1046,7 @@ exports.getMatchOrganInfo = async (req, res) => {
 
   try {
     const result = await db.query(
-      `SELECT * FROM (
+      `SELECT Match_ID, Organ_ID, Bank_ID, Compatibility FROM (
          SELECT a.*, ROWNUM rnum FROM (
            SELECT * FROM Match_Organ_Info ORDER BY Match_ID
          ) a WHERE ROWNUM <= :max_row
@@ -1055,18 +1055,19 @@ exports.getMatchOrganInfo = async (req, res) => {
     );
 
     const total = await db.query(`SELECT COUNT(*) AS count FROM Match_Organ_Info`);
-    const totalCount = total.rows[0] ? total.rows[0].COUNT : 0;
+    const totalCount = total.rows.length > 0 ? total.rows[0].COUNT : 0;
 
     res.json({
       data: result.rows,
       totalPages: Math.ceil(totalCount / limit),
     });
   } catch (err) {
-    console.error("Error fetching match-organ-info:", err);
-    res.status(500).json({ success: false });
+    console.error("❌ Error fetching match-organ-info:", err);
+    res.status(500).json({ success: false, message: "Server error." });
   }
 };
 
+// 🟢 Fetch match-organ-info by ID
 exports.getMatchOrganInfoById = async (req, res) => {
   const { matchId } = req.params;
 
@@ -1079,81 +1080,87 @@ exports.getMatchOrganInfoById = async (req, res) => {
     if (result.rows.length > 0) {
       res.json(result.rows[0]);
     } else {
-      res.status(404).json({ success: false, message: "Match not found." });
+      res.status(404).json({ success: false, message: "Match ID not found." });
     }
   } catch (err) {
-    console.error("Error fetching match-organ-info:", err);
-    res.status(500).json({ success: false });
+    console.error("❌ Error fetching match-organ-info by ID:", err);
+    res.status(500).json({ success: false, message: "Server error." });
   }
 };
 
+// 🟢 Assign organ to match
 exports.assignOrgan = async (req, res) => {
   const { match_id, organ_id, bank_id, compatibility } = req.body;
 
   try {
-    // Check if Match_ID exists
+    // 🔎 Check if Match_ID exists
     const matchCheck = await db.query(
-      `SELECT * FROM Matching_System WHERE Match_ID = :match_id`,
+      `SELECT 1 FROM Matching_System WHERE Match_ID = :match_id`,
       { match_id }
     );
     if (matchCheck.rows.length === 0) {
-      return res.status(400).json({ success: false, message: "Match ID does not exist." });
+      return res.status(400).json({ success: false, message: "❌ Match ID does not exist." });
     }
 
-    // Check if Bank_ID exists
+    // 🔎 Check if Bank_ID exists
     const bankCheck = await db.query(
-      `SELECT * FROM Organ_Bank WHERE BankID = :bank_id`,
+      `SELECT 1 FROM Organ_Bank WHERE BankID = :bank_id`,
       { bank_id }
     );
     if (bankCheck.rows.length === 0) {
-      return res.status(400).json({ success: false, message: "Bank ID does not exist." });
+      return res.status(400).json({ success: false, message: "❌ Bank ID does not exist." });
     }
 
-    // Insert new assignment
+    // ✅ Insert new organ match
     await db.query(
       `INSERT INTO Match_Organ_Info (Match_ID, Organ_ID, Bank_ID, Compatibility)
        VALUES (:match_id, :organ_id, :bank_id, :compatibility)`,
       { match_id, organ_id, bank_id, compatibility }
     );
 
-    res.json({ success: true, message: "Organ assigned successfully!" });
+    res.json({ success: true, message: "✅ Organ assigned successfully!" });
   } catch (err) {
-    console.error("Error assigning organ:", err);
-    res.status(500).json({ success: false });
+    console.error("❌ Error assigning organ:", err);
+    res.status(500).json({ success: false, message: "Server error." });
   }
 };
 
-
+// 🟢 Update existing organ match
 exports.updateMatchOrgan = async (req, res) => {
   const { match_id, organ_id, bank_id, compatibility } = req.body;
 
   try {
-    // Check if Match_ID exists before updating
+    // 🔎 Check if Match_ID exists
     const checkMatch = await db.query(
-      `SELECT * FROM Match_Organ_Info WHERE Match_ID = :match_id`,
+      `SELECT 1 FROM Match_Organ_Info WHERE Match_ID = :match_id`,
       { match_id }
     );
 
     if (checkMatch.rows.length === 0) {
-      return res.status(404).json({ success: false, message: "Match ID not found." });
+      return res.status(404).json({ success: false, message: "❌ Match ID not found." });
     }
 
-    // Perform the update
-    await db.query(
+    // ✅ Perform update
+    const updateResult = await db.query(
       `UPDATE Match_Organ_Info
        SET Organ_ID = :organ_id, Bank_ID = :bank_id, Compatibility = :compatibility
        WHERE Match_ID = :match_id`,
       { match_id, organ_id, bank_id, compatibility }
     );
 
-    res.json({ success: true, message: "Organ assignment updated!" });
+    // 🔎 Verify if any rows were actually updated
+    if (updateResult.rowsAffected && updateResult.rowsAffected === 0) {
+      return res.status(400).json({ success: false, message: "❌ No update performed." });
+    }
+
+    res.json({ success: true, message: "✅ Organ assignment updated!" });
   } catch (err) {
-    console.error("Error updating match-organ-info:", err);
-    res.status(500).json({ success: false });
+    console.error("❌ Error updating match-organ-info:", err);
+    res.status(500).json({ success: false, message: "Server error." });
   }
 };
 
-
+// 🟢 Delete organ match by ID
 exports.deleteMatchOrgan = async (req, res) => {
   const { matchId } = req.params;
 
@@ -1163,17 +1170,16 @@ exports.deleteMatchOrgan = async (req, res) => {
       { matchId }
     );
 
-    if (result.rowsAffected > 0) {
-      res.json({ success: true, message: "Organ assignment deleted!" });
+    if (result.rowsAffected && result.rowsAffected > 0) {
+      res.json({ success: true, message: "✅ Organ assignment deleted!" });
     } else {
-      res.status(404).json({ success: false, message: "Match not found." });
+      res.status(404).json({ success: false, message: "❌ Match ID not found." });
     }
   } catch (err) {
-    console.error("Error deleting match-organ-info:", err);
-    res.status(500).json({ success: false });
+    console.error("❌ Error deleting match-organ-info:", err);
+    res.status(500).json({ success: false, message: "Server error." });
   }
 };
-
 
 
 
