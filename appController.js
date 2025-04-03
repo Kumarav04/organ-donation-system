@@ -27,6 +27,7 @@ router.get('/recipients/:id', service.getRecipientById);
 router.post('/insert-recipient', service.insertRecipient);
 router.post('/update-recipient', service.updateRecipient);
 router.delete('/delete-recipient/:id', service.deleteRecipient);
+router.get('/recipient-count', service.getRecipientCountByBloodGroup);
 
 // Transplant logiv
 router.get('/transplants', service.getTransplants);

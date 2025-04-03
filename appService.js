@@ -318,6 +318,22 @@ exports.deleteRecipient = async (req, res) => {
   }
 };
 
+exports.getRecipientCountByBloodGroup = async (req, res) => {
+  try {
+    const result = await db.query(`
+      SELECT blood_group, COUNT(*) AS total_recipients
+      FROM recipient_pairs_with_donor
+      GROUP BY blood_group
+      ORDER BY blood_group
+    `);
+
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ success: false });
+  }
+};
+
 
 // --------------------- TRANSPLANT LOGIC ---------------------
 exports.getTransplants = async (req, res) => {

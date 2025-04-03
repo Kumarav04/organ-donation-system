@@ -114,7 +114,33 @@ async function deleteRecipient(id) {
   }
 }
 
+async function fetchRecipientCount() {
+  try {
+    const res = await fetch('/recipient-count');
+    const data = await res.json();
+
+    const countTableBody = document.querySelector('#recipientCountTable tbody');
+    countTableBody.innerHTML = '';
+
+    data.forEach(r => {
+      const row = countTableBody.insertRow();
+      row.innerHTML = `
+        <td>${r.blood_group}</td>
+        <td>${r.total_recipients}</td>
+      `;
+    });
+  } catch (err) {
+    console.error('Failed to fetch recipient count:', err);
+  }
+}
+
 window.onload = () => {
   fetchRecipients();
+  fetchRecipientCount();
   document.getElementById('addRecipientForm').addEventListener('submit', addRecipient);
 };
+
+
+
+
+
