@@ -36,6 +36,7 @@ router.get('/transplants', service.getTransplants);
 router.post('/record-transplant', service.recordTransplant);
 router.post('/update-transplant', service.updateTransplant);
 router.delete('/delete-transplant/:id', service.deleteTransplant);
+router.get('/hospitals-with-transplants', service.getHospitalsWithTransplants);
 
 // Banks
 router.get('/banks', service.getBanks);
@@ -53,8 +54,6 @@ router.post('/insert-hospital', service.insertHospital);
 router.post('/record-donation', service.recordDonation);
 router.get('/donations', service.getDonations);
 router.delete('/delete-hospital/:id', service.deleteHospital);
-router.get('/hospitals-above-avg-transplants', service.getHospitalsAboveAvgTransplants);
-
 
 // Organs
 router.get('/organs', service.getOrgans);

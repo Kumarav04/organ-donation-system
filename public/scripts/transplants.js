@@ -117,7 +117,33 @@ async function deleteTransplant(id) {
   }
 }
 
+async function fetchHospitalsWithTransplants() {
+  try {
+    const res = await fetch('/hospitals-with-transplants');
+    const { success, data } = await res.json();
+
+    if (!success) {
+      throw new Error("Failed to fetch data");
+    }
+
+    const tableBody = document.querySelector("#hospitalsTable tbody");
+    tableBody.innerHTML = "";
+
+    data.forEach(row => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${row.Hospital_ID}</td>
+        <td>${row.Transplant_Count}</td>
+      `;
+      tableBody.appendChild(tr);
+    });
+  } catch (err) {
+    console.error("Error fetching hospitals:", err);
+  }
+}
+
 window.onload = () => {
   fetchTransplants();
+  fetchHospitalsWithTransplants();
   document.getElementById('recordTransplantForm').addEventListener('submit', recordTransplant);
 };

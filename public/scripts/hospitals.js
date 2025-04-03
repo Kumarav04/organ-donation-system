@@ -172,43 +172,6 @@ function renderDonationPaginationControls(currentPage, totalPages) {
   }
 }
 
-async function fetchHospitalsAboveAvgTransplants() {
-  try {
-    const res = await fetch('/hospitals-above-avg-transplants');
-    const { success, hospitals } = await res.json();
-
-    if (!success) throw new Error("Failed to fetch data.");
-
-    const resultContainer = document.getElementById('aboveAvgHospitals');
-    resultContainer.innerHTML = '<h3>Hospitals with Above-Average Transplants</h3>';
-
-    if (hospitals.length === 0) {
-      resultContainer.innerHTML += "<p>No hospitals found.</p>";
-      return;
-    }
-
-    const table = document.createElement('table');
-    table.innerHTML = `<thead>
-        <tr>
-          <th>Hospital ID</th>
-          <th>Name</th>
-          <th>Location</th>
-          <th>Transplant Count</th>
-        </tr>
-      </thead><tbody></tbody>`;
-    const tbody = table.querySelector('tbody');
-
-    hospitals.forEach(h => {
-      const row = tbody.insertRow();
-      row.innerHTML = `<td>${h.hospital_id}</td><td>${h.name}</td><td>${h.location}</td><td>${h.transplant_count}</td>`;
-    });
-
-    resultContainer.appendChild(table);
-  } catch (err) {
-    console.error(err);
-    document.getElementById('aboveAvgHospitals').innerHTML = "<p>Failed to load data.</p>";
-  }
-}
 
 
 

@@ -352,6 +352,17 @@ exports.recordTransplant = async (req, res) => {
   try {
     const connection = await oracledb.getConnection();
     try {
+      // Check if Match_ID exists
+      const matchCheck = await connection.execute(
+        `SELECT COUNT(*) AS count FROM Matching_System WHERE Match_ID = :match_id`,
+        { match_id }
+      );
+
+      if (matchCheck.rows[0][0] === 0) {
+        return res.status(400).json({ success: false, message: "Match_ID does not exist." });
+      }
+
+      // Insert the transplant record
       await connection.execute(
         `INSERT INTO Organ_Transplant
          (Transplant_ID, Match_ID, Hospital_ID, Transplant_Date, Status)
@@ -360,10 +371,11 @@ exports.recordTransplant = async (req, res) => {
           transplant_id,
           match_id,
           hospital_id,
-          transplant_date: date, // fix binding key
+          transplant_date: date, // Ensure correct binding
           status
         }
       );
+
       await connection.commit();
       res.json({ success: true, transplant_id });
     } finally {
@@ -374,6 +386,39 @@ exports.recordTransplant = async (req, res) => {
     res.status(500).json({ success: false, error: err.message });
   }
 };
+
+//exports.recordTransplant = async (req, res) => {
+//  let { transplant_id, match_id, hospital_id, date, status } = req.body;
+//
+//  if (!transplant_id) {
+//    transplant_id = Math.floor(100000 + Math.random() * 900000);
+//  }
+//
+//  try {
+//    const connection = await oracledb.getConnection();
+//    try {
+//      await connection.execute(
+//        `INSERT INTO Organ_Transplant
+//         (Transplant_ID, Match_ID, Hospital_ID, Transplant_Date, Status)
+//         VALUES (:transplant_id, :match_id, :hospital_id, TO_DATE(:transplant_date, 'YYYY-MM-DD'), :status)`,
+//        {
+//          transplant_id,
+//          match_id,
+//          hospital_id,
+//          transplant_date: date, // fix binding key
+//          status
+//        }
+//      );
+//      await connection.commit();
+//      res.json({ success: true, transplant_id });
+//    } finally {
+//      await connection.close();
+//    }
+//  } catch (err) {
+//    console.error("Insert Error:", err);
+//    res.status(500).json({ success: false, error: err.message });
+//  }
+//};
 
 exports.updateTransplant = async (req, res) => {
   const { transplant_id, match_id, hospital_id, date, status } = req.body;
@@ -432,6 +477,23 @@ exports.deleteTransplant = async (req, res) => {
     res.json({ success: false });
   }
 };
+
+exports.getHospitalsWithTransplants = async (req, res) => {
+  try {
+    const result = await db.query(
+      `SELECT Hospital_ID, COUNT(*) AS Transplant_Count
+       FROM Organ_Transplant
+       GROUP BY Hospital_ID
+       HAVING COUNT(*) >= 2`
+    );
+
+    res.json({ success: true, data: result.rows });
+  } catch (err) {
+    console.error("Aggregation Error:", err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+};
+
 
 // --------------------- BANKS LOGIC ---------------------
 exports.getBanks = async (req, res) => {
@@ -689,25 +751,6 @@ exports.getDonations = async (req, res) => {
   }
 };
 
-exports.getHospitalsAboveAvgTransplants = async (req, res) => {
-  try {
-    const result = await db.query(
-      `SELECT h.hospital_id, h.name, h.location, COUNT(t.transplant_id) AS transplant_count
-       FROM Hospital h
-       JOIN Organ_Transplant t ON h.hospital_id = t.hospital_id
-       GROUP BY h.hospital_id, h.name, h.location
-       HAVING COUNT(t.transplant_id) > (
-           SELECT AVG(transplant_count)
-           FROM (SELECT COUNT(transplant_id) AS transplant_count FROM Organ_Transplant GROUP BY hospital_id)
-       )`
-    );
-
-    res.json({ success: true, hospitals: result.rows });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false });
-  }
-};
 
 
 
