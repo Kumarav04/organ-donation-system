@@ -164,14 +164,12 @@ async function fetchDonorsWithProjection(attributes) {
   tbody.innerHTML = '';
   thead.innerHTML = '';
 
-  // Header
   attributes.forEach(attr => {
     const th = document.createElement('th');
     th.textContent = attr.replace(/_/g, ' ');
     thead.appendChild(th);
   });
 
-  // Data
   data.forEach(row => {
     const tr = tbody.insertRow();
     attributes.forEach(attr => {
@@ -181,6 +179,27 @@ async function fetchDonorsWithProjection(attributes) {
   });
 }
 
+async function fetchOlderDonors() {
+  try {
+    const res = await fetch('/donors-older-than-group-avg');
+    const { success, data } = await res.json();
+
+    const tbody = document.querySelector('#olderDonorsTable tbody');
+    tbody.innerHTML = '';
+
+    data.forEach(donor => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${donor.blood_group}</td>
+        <td>${donor.name}</td>
+        <td>${donor.age}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  } catch (err) {
+    console.error('Error fetching older donors:', err);
+  }
+}
 
 function showConsentForm(donorId) {
   const consentType = prompt('Consent Type:');

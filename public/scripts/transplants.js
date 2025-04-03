@@ -86,7 +86,6 @@ function prefillTransplantForm(id, matchId, hospitalId, date, status) {
   document.getElementById('matchId').value = matchId;
   document.getElementById('hospitalId').value = hospitalId;
 
-  // Convert Oracle date string or JS Date to YYYY-MM-DD
   const parsedDate = new Date(date);
   const yyyy = parsedDate.getFullYear();
   const mm = String(parsedDate.getMonth() + 1).padStart(2, '0');
@@ -132,8 +131,8 @@ async function fetchHospitalsWithTransplants() {
     data.forEach(row => {
       const tr = document.createElement("tr");
       tr.innerHTML = `
-        <td>${row.Hospital_ID}</td>
-        <td>${row.Transplant_Count}</td>
+        <td>${row.hospital_id}</td>
+        <td>${row.transplant_count}</td>
       `;
       tableBody.appendChild(tr);
     });
@@ -141,6 +140,82 @@ async function fetchHospitalsWithTransplants() {
     console.error("Error fetching hospitals:", err);
   }
 }
+
+let filterCount = 0;
+
+function addFilter() {
+  const container = document.getElementById('filterContainer');
+
+  const div = document.createElement('div');
+  div.className = 'filter-row';
+
+  div.innerHTML = `
+    <select name="logical" ${filterCount === 0 ? 'disabled' : ''}>
+      <option value="AND">AND</option>
+      <option value="OR">OR</option>
+    </select>
+
+    <select name="field">
+      <option value="hospital_id">Hospital ID</option>
+      <option value="match_id">Match ID</option>
+      <option value="status">Status</option>
+      <option value="transplant_date">Transplant Date</option>
+    </select>
+
+    <select name="operator">
+      <option value="=">=</option>
+      <option value=">">></option>
+      <option value="<"><</option>
+    </select>
+
+    <input type="text" name="value" placeholder="Value">
+  `;
+
+  container.appendChild(div);
+  filterCount++;
+}
+
+document.getElementById('transplantFilterForm').addEventListener('submit', async function (e) {
+  e.preventDefault();
+
+  const filters = [];
+  document.querySelectorAll('.filter-row').forEach(row => {
+    const [logical, field, operator, value] = row.querySelectorAll('select, input');
+    filters.push({
+      logical: logical.disabled ? null : logical.value,
+      field: field.value,
+      operator: operator.value,
+      value: value.value
+    });
+  });
+
+  const res = await fetch('/search-transplants', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ filters })
+  });
+
+  const { success, data } = await res.json();
+  const tbody = document.querySelector('#transplantResults tbody');
+  tbody.innerHTML = '';
+
+  if (success && data.length > 0) {
+    data.forEach(row => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${row.transplant_id}</td>
+        <td>${row.hospital_id}</td>
+        <td>${row.match_id}</td>
+        <td>${row.status}</td>
+        <td>${row.transplant_date}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  } else {
+    tbody.innerHTML = `<tr><td colspan="5">No results found.</td></tr>`;
+  }
+});
+
 
 window.onload = () => {
   fetchTransplants();

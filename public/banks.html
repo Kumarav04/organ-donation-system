@@ -60,6 +60,16 @@
   <button onclick="document.getElementById('organStoreModal').style.display='none'">Close</button>
 </div>
 
+<h3>Banks with All Organ Types in Stock</h3>
+<button onclick="fetchCompleteBanks()">Find Complete Banks</button>
+
+<table id="completeBanksTable">
+  <thead>
+  <tr><th>Bank ID</th></tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
 <script src="scripts/banks.js"></script>
 </body>
 </html>

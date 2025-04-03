@@ -1,7 +1,7 @@
-const db = require('./db'); // Oracle DB wrapper
+const db = require('./db');
 const oracledb = require('oracledb');
 
-// Donor service logic using unified Donors table
+// Donor
 
 exports.getDonors = async (req, res) => {
   try {
@@ -161,7 +161,6 @@ exports.insertConsent = async (req, res) => {
 exports.getDonorsWithProjection = async (req, res) => {
   const { attributes } = req.body;
 
-  // Validate requested attributes
   const validAttrs = [
     'donor_id', 'donor_type', 'name', 'age', 'contact',
     'sex', 'organs_donated', 'blood_group',
@@ -173,7 +172,6 @@ exports.getDonorsWithProjection = async (req, res) => {
     return res.status(400).json({ success: false, message: 'No valid attributes selected' });
   }
 
-  // Construct SQL query dynamically
   const selectClause = selected.map(attr => {
     return attr === 'date_of_passing'
       ? `TO_CHAR(date_of_passing, 'YYYY-MM-DD') AS date_of_passing`
@@ -188,6 +186,27 @@ exports.getDonorsWithProjection = async (req, res) => {
     res.status(500).json({ success: false });
   }
 };
+
+exports.getOlderDonorsThanGroupAvg = async (req, res) => {
+  try {
+    const result = await db.query(`
+      SELECT d.blood_group, d.name, d.age
+      FROM Donors d
+      WHERE d.age > (
+        SELECT AVG(d2.age)
+        FROM Donors d2
+        WHERE d2.blood_group = d.blood_group
+      )
+      ORDER BY d.blood_group, d.age DESC
+    `);
+
+    res.json({ success: true, data: result.rows });
+  } catch (err) {
+    console.error("Nested aggregation donor query error:", err);
+    res.status(500).json({ success: false });
+  }
+};
+
 
 
 // --------------------- RECIPIENT LOGIC ---------------------
@@ -342,51 +361,6 @@ exports.getTransplants = async (req, res) => {
   }
 };
 
-exports.recordTransplant = async (req, res) => {
-  let { transplant_id, match_id, hospital_id, date, status } = req.body;
-
-  if (!transplant_id) {
-    transplant_id = Math.floor(100000 + Math.random() * 900000);
-  }
-
-  try {
-    const connection = await oracledb.getConnection();
-    try {
-      // Check if Match_ID exists
-      const matchCheck = await connection.execute(
-        `SELECT COUNT(*) AS count FROM Matching_System WHERE Match_ID = :match_id`,
-        { match_id }
-      );
-
-      if (matchCheck.rows[0][0] === 0) {
-        return res.status(400).json({ success: false, message: "Match_ID does not exist." });
-      }
-
-      // Insert the transplant record
-      await connection.execute(
-        `INSERT INTO Organ_Transplant
-         (Transplant_ID, Match_ID, Hospital_ID, Transplant_Date, Status)
-         VALUES (:transplant_id, :match_id, :hospital_id, TO_DATE(:transplant_date, 'YYYY-MM-DD'), :status)`,
-        {
-          transplant_id,
-          match_id,
-          hospital_id,
-          transplant_date: date, // Ensure correct binding
-          status
-        }
-      );
-
-      await connection.commit();
-      res.json({ success: true, transplant_id });
-    } finally {
-      await connection.close();
-    }
-  } catch (err) {
-    console.error("Insert Error:", err);
-    res.status(500).json({ success: false, error: err.message });
-  }
-};
-
 //exports.recordTransplant = async (req, res) => {
 //  let { transplant_id, match_id, hospital_id, date, status } = req.body;
 //
@@ -397,6 +371,17 @@ exports.recordTransplant = async (req, res) => {
 //  try {
 //    const connection = await oracledb.getConnection();
 //    try {
+//      // Check if Match_ID exists
+//      const matchCheck = await connection.execute(
+//        `SELECT COUNT(*) AS count FROM Matching_System WHERE Match_ID = :match_id`,
+//        { match_id }
+//      );
+//
+//      if (matchCheck.rows[0][0] === 0) {
+//        return res.status(400).json({ success: false, message: "Match_ID does not exist." });
+//      }
+//
+//      // Insert the transplant record
 //      await connection.execute(
 //        `INSERT INTO Organ_Transplant
 //         (Transplant_ID, Match_ID, Hospital_ID, Transplant_Date, Status)
@@ -405,10 +390,11 @@ exports.recordTransplant = async (req, res) => {
 //          transplant_id,
 //          match_id,
 //          hospital_id,
-//          transplant_date: date, // fix binding key
+//          transplant_date: date, // Ensure correct binding
 //          status
 //        }
 //      );
+//
 //      await connection.commit();
 //      res.json({ success: true, transplant_id });
 //    } finally {
@@ -419,6 +405,39 @@ exports.recordTransplant = async (req, res) => {
 //    res.status(500).json({ success: false, error: err.message });
 //  }
 //};
+
+exports.recordTransplant = async (req, res) => {
+  let { transplant_id, match_id, hospital_id, date, status } = req.body;
+
+  if (!transplant_id) {
+    transplant_id = Math.floor(100000 + Math.random() * 900000);
+  }
+
+  try {
+    const connection = await oracledb.getConnection();
+    try {
+      await connection.execute(
+        `INSERT INTO Organ_Transplant
+         (Transplant_ID, Match_ID, Hospital_ID, Transplant_Date, Status)
+         VALUES (:transplant_id, :match_id, :hospital_id, TO_DATE(:transplant_date, 'YYYY-MM-DD'), :status)`,
+        {
+          transplant_id,
+          match_id,
+          hospital_id,
+          transplant_date: date,
+          status
+        }
+      );
+      await connection.commit();
+      res.json({ success: true, transplant_id });
+    } finally {
+      await connection.close();
+    }
+  } catch (err) {
+    console.error("Insert Error:", err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+};
 
 exports.updateTransplant = async (req, res) => {
   const { transplant_id, match_id, hospital_id, date, status } = req.body;
@@ -439,7 +458,7 @@ exports.updateTransplant = async (req, res) => {
           transplant_id,
           match_id,
           hospital_id,
-          transplant_date: date, // fix binding key
+          transplant_date: date,
           status
         }
       );
@@ -493,6 +512,43 @@ exports.getHospitalsWithTransplants = async (req, res) => {
     res.status(500).json({ success: false, error: err.message });
   }
 };
+
+exports.searchTransplants = async (req, res) => {
+  const { filters } = req.body;
+
+  const validFields = ['hospital_id', 'match_id', 'status', 'transplant_date'];
+  const validOperators = ['=', '>', '<'];
+
+  let query = `SELECT * FROM Organ_Transplant`;
+  let conditions = '';
+  const params = {};
+
+  filters.forEach((f, index) => {
+    const paramName = `val${index}`;
+
+    if (!validFields.includes(f.field) || !validOperators.includes(f.operator)) return;
+
+    const condition = `${f.field} ${f.operator} :${paramName}`;
+    params[paramName] = f.value;
+
+    if (index === 0) {
+      conditions += ` WHERE ${condition}`;
+    } else {
+      const logical = f.logical === 'OR' ? 'OR' : 'AND';
+      conditions += ` ${logical} ${condition}`;
+    }
+  });
+
+  try {
+    const finalQuery = query + conditions;
+    const result = await db.query(finalQuery, params);
+    res.json({ success: true, data: result.rows });
+  } catch (err) {
+    console.error('Selection query error:', err);
+    res.status(500).json({ success: false });
+  }
+};
+
 
 
 // --------------------- BANKS LOGIC ---------------------
@@ -609,6 +665,30 @@ exports.getStoredOrgansByBank = async (req, res) => {
     res.json({ organs: result.rows });
   } catch (err) {
     console.error("Error in getStoredOrgansByBank:", err);
+    res.status(500).json({ success: false });
+  }
+};
+
+exports.getCompleteOrganBanks = async (req, res) => {
+  try {
+    const result = await db.query(`
+      SELECT DISTINCT os1.Bank_ID
+      FROM Organ_Stores os1
+      WHERE NOT EXISTS (
+        SELECT DISTINCT Organ_Type
+        FROM Organ_Stores
+        WHERE NOT EXISTS (
+          SELECT 1
+          FROM Organ_Stores os2
+          WHERE os2.Bank_ID = os1.Bank_ID
+            AND os2.Organ_Type = Organ_Stores.Organ_Type
+        )
+      )
+    `);
+
+    res.json({ success: true, data: result.rows });
+  } catch (err) {
+    console.error('Division query failed:', err);
     res.status(500).json({ success: false });
   }
 };
@@ -980,141 +1060,69 @@ exports.deleteReceive = async (req, res) => {
 //----------MATCHING SYSTEM LOGIC-----------------
 
 exports.getMatches = async (req, res) => {
-  const { page = 1, limit = 10 } = req.query;
-  const offset = (page - 1) * limit;
-
   try {
-    const result = await db.query(
-      `SELECT * FROM (
-         SELECT a.*, ROWNUM rnum FROM (
-           SELECT Match_ID AS match_id,
-                  Donor_ID AS donor_id,
-                  Recipient_ID AS recipient_id,
-                  Organ_Type AS organ_type
-           FROM Matching_System
-           ORDER BY Match_ID
-         ) a WHERE ROWNUM <= :max_row
-       ) WHERE rnum > :min_row`,
-      { max_row: offset + parseInt(limit), min_row: offset }
-    );
-
-    const total = await db.query(`SELECT COUNT(*) AS count FROM Matching_System`);
-    const totalCount = total.rows[0] ? total.rows[0].COUNT : 0;
-
-    res.json({
-      data: result.rows,
-      totalPages: Math.ceil(totalCount / limit),
-    });
-  } catch (err) {
-    console.error("Error in getMatches:", err);
-    res.status(500).json({ success: false });
-  }
-};
-
-exports.getMatchById = async (req, res) => {
-  const { id } = req.params;
-  try {
-    const result = await db.query(
-      `SELECT * FROM Matching_System WHERE Match_ID = :id`,
-      { id: Number(id) }
-    );
-
-    if (result.rows.length > 0) {
-      res.json(result.rows[0]);
-    } else {
-      res.status(404).json({ success: false, message: "Match not found" });
-    }
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false });
-  }
-};
-
-
-exports.insertMatch = async (req, res) => {
-  const { match_id, donor_id, recipient_id, organ_type } = req.body;
-
-  try {
-    await db.query(
-      `INSERT INTO Matching_System (Match_ID, Donor_ID, Recipient_ID, Organ_Type)
-       VALUES (:match_id, :donor_id, :recipient_id, :organ_type)`,
-      { match_id, donor_id, recipient_id, organ_type }
-    );
-
-    res.json({ success: true });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false });
-  }
-};
-
-exports.updateMatch = async (req, res) => {
-  const { match_id, donor_id, recipient_id, organ_type } = req.body;
-
-  try {
-    await db.query(
-      `UPDATE Matching_System
-       SET Donor_ID = :donor_id, Recipient_ID = :recipient_id, Organ_Type = :organ_type
-       WHERE Match_ID = :match_id`,
-      { match_id, donor_id, recipient_id, organ_type }
-    );
-
-    res.json({ success: true });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false });
-  }
-};
-
-exports.deleteMatch = async (req, res) => {
-  let { id } = req.params;
-
-  id = parseInt(id, 10);
-
-  if (isNaN(id)) {
-    return res.status(400).json({ success: false, message: "Invalid match ID" });
-  }
-
-  try {
-    await db.query(
-      `DELETE FROM Matching_System WHERE Match_ID = :id`,
-      { id },
-      { autoCommit: true }
-    );
-
-    res.json({ success: true });
-  } catch (err) {
-    console.error("Error in deleteMatch:", err);
-    res.status(500).json({ success: false });
-  }
-};
-
-
-exports.generateMatches = async (req, res) => {
-  try {
-    // Example matching logic: Identify donors and recipients for matching
-    const result = await db.query(`
-      INSERT INTO Matching_System (Match_ID, Donor_ID, Recipient_ID, Organ_Type)
-      SELECT MATCHING_SEQ.NEXTVAL, d.Donor_ID, r.Recipient_ID, d.Organ_Type
-      FROM Donor_Pairs_With_Recipient d
+    const matchResults = await db.query(`
+      SELECT
+        d.donor_id,
+        r.recipient_id,
+        r.organs_required AS organ_type,
+        d.blood_group
+      FROM Donors d
       JOIN Recipient_Pairs_With_Donor r
-      ON d.Organ_Type = r.Organ_Type
-      WHERE NOT EXISTS (
-        SELECT 1 FROM Matching_System m
-        WHERE m.Donor_ID = d.Donor_ID AND m.Recipient_ID = r.Recipient_ID
-      )
+        ON d.blood_group = r.blood_group
+       AND LOWER(d.organs_donated) LIKE '%' || LOWER(r.organs_required) || '%'
     `);
 
-    if (result.rowsAffected > 0) {
-      res.json({ success: true, message: "Matching process completed!" });
-    } else {
-      res.json({ success: false, message: "No new matches found." });
+    const matches = matchResults.rows;
+
+    let match_id = 1;
+
+    for (const match of matches) {
+      const { donor_id, recipient_id, organ_type } = match;
+
+      const exists = await db.query(
+        `SELECT 1 FROM Matching_System
+         WHERE donor_id = :donor_id AND recipient_id = :recipient_id AND organ_type = :organ_type`,
+        { donor_id, recipient_id, organ_type }
+      );
+
+      if (exists.rows.length === 0) {
+        const idResult = await db.query(`SELECT COALESCE(MAX(match_id), 0) + 1 AS next_id FROM Matching_System`);
+        match_id = idResult.rows[0].next_id;
+
+        await db.query(
+          `INSERT INTO Matching_System (Match_ID, Donor_ID, Recipient_ID, Organ_Type)
+           VALUES (:match_id, :donor_id, :recipient_id, :organ_type)`,
+          { match_id, donor_id, recipient_id, organ_type },
+          { autoCommit: true }
+        );
+      }
     }
+
+    const finalResult = await db.query(`
+      SELECT
+        m.match_id,
+        m.donor_id,
+        d.name AS donor_name,
+        m.recipient_id,
+        r.name AS recipient_name,
+        m.organ_type,
+        d.blood_group
+      FROM Matching_System m
+      JOIN Donors d ON m.donor_id = d.donor_id
+      JOIN Recipient_Pairs_With_Donor r ON m.recipient_id = r.recipient_id
+      ORDER BY m.match_id
+    `);
+
+    res.json({ data: finalResult.rows });
   } catch (err) {
-    console.error("Error generating matches:", err);
-    res.status(500).json({ success: false, message: "Server error during matching." });
+    console.error('Error generating and saving matches:', err);
+    res.status(500).json({ success: false });
   }
 };
+
+
+
 
 
 

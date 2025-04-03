@@ -120,6 +120,30 @@ async function viewStoredOrgans(bankId) {
   }
 }
 
+async function fetchCompleteBanks() {
+  try {
+    const res = await fetch('/complete-organ-banks');
+    const { success, data } = await res.json();
+
+    const tbody = document.querySelector('#completeBanksTable tbody');
+    tbody.innerHTML = '';
+
+    if (!success || data.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="1">No fully stocked banks found.</td></tr>';
+      return;
+    }
+
+    data.forEach(row => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${row.bank_id}</td>`;
+      tbody.appendChild(tr);
+    });
+  } catch (err) {
+    console.error('Error fetching complete banks:', err);
+  }
+}
+
+
 
 window.onload = () => {
   fetchBanks();

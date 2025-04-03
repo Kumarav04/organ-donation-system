@@ -3,24 +3,16 @@ const router = express.Router();
 const donorService = require('./appService');
 const service = require('./appService');
 
-// Get all donors (paginated)
+
 router.get('/donors', donorService.getDonors);
-
-// Get one donor by ID
 router.get('/donors/:id', donorService.getDonorById);
-
-// Insert a new donor
 router.post('/insert-donor', donorService.insertDonor);
-
-// Update existing donor
 router.post('/update-donor', donorService.updateDonor);
-
-// Delete donor
 router.delete('/delete-donor/:id', donorService.deleteDonor);
-
-// Insert consent
 router.post('/insert-consent', donorService.insertConsent);
 router.post('/donors/projection', donorService.getDonorsWithProjection);
+router.get('/donors-older-than-group-avg', donorService.getOlderDonorsThanGroupAvg);
+
 
 
 // Recipients
@@ -37,6 +29,8 @@ router.post('/record-transplant', service.recordTransplant);
 router.post('/update-transplant', service.updateTransplant);
 router.delete('/delete-transplant/:id', service.deleteTransplant);
 router.get('/hospitals-with-transplants', service.getHospitalsWithTransplants);
+router.post('/search-transplants', service.searchTransplants);
+
 
 // Banks
 router.get('/banks', service.getBanks);
@@ -45,6 +39,8 @@ router.post('/update-bank', service.updateBank);
 router.post('/insert-bank', service.insertBank);
 router.delete('/delete-bank/:id', service.deleteBank);
 router.get('/banks/:id/stored-organs', service.getStoredOrgansByBank);
+router.get('/complete-organ-banks', service.getCompleteOrganBanks);
+
 
 // Hospitals
 router.get('/hospitals', service.getHospitals);
@@ -70,10 +66,6 @@ router.delete('/delete-receive/:transplantId/:recipientId', service.deleteReceiv
 
 // Matching System
 router.get('/matches', service.getMatches);
-router.get('/matches/:id', service.getMatchById);
-router.post('/generate-matches', service.generateMatches);
-router.post('/insert-match', service.insertMatch);
-router.post('/update-match', service.updateMatch);
-router.delete('/delete-match/:id', service.deleteMatch);
+
 
 module.exports = router;

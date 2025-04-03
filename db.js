@@ -34,7 +34,7 @@ async function query(sql, binds = [], options = {}) {
     const result = await connection.execute(sql, binds, { ...options, outFormat: oracledb.OUT_FORMAT_OBJECT });
 
     if (Array.isArray(result.rows)) {
-      result.rows = result.rows.map(toLowerKeys); // ✅ convert all keys to lowercase
+      result.rows = result.rows.map(toLowerKeys);
     }
 
     return result;

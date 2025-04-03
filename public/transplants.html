@@ -63,6 +63,28 @@
     </table>
 </section>
 
+<h2>Search Transplants</h2>
+<form id="transplantFilterForm">
+    <div id="filterContainer">
+        <!-- Filters will be dynamically added here -->
+    </div>
+    <button type="button" onclick="addFilter()">+ Add Filter</button>
+    <button type="submit">Search</button>
+</form>
+
+<table id="transplantResults">
+    <thead>
+    <tr>
+        <th>Transplant ID</th>
+        <th>Hospital ID</th>
+        <th>Match ID</th>
+        <th>Status</th>
+        <th>Date</th>
+    </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
 
 <script src="scripts/transplants.js"></script>
 </body>
