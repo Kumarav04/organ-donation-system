@@ -15,7 +15,6 @@ async function fetchBanks(page = 1, pageSize = 10) {
         <td>${b.location}</td>
         <td>${b.available_organs}</td>
         <td><button onclick="viewStoredOrgans(${b.bank_id})">View</button></td>
-        <td><button onclick="showSendReceiveForm(${b.bank_id})">Log Transfer</button></td>
         <td>
           <button onclick="prefillBankForm(${b.bank_id})">Update</button>
           <button onclick="deleteBank(${b.bank_id})">Delete</button>
