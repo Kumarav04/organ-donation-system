@@ -190,23 +190,24 @@ exports.getDonorsWithProjection = async (req, res) => {
 exports.getOlderDonorsThanGroupAvg = async (req, res) => {
   try {
     const result = await db.query(`
+      WITH group_avg_age AS (
+        SELECT blood_group, AVG(age) AS avg_age
+        FROM Donors
+        GROUP BY blood_group
+      )
       SELECT d.blood_group, d.name, d.age
       FROM Donors d
-      WHERE d.age > (
-        SELECT AVG(d2.age)
-        FROM Donors d2
-        WHERE d2.blood_group = d.blood_group
-      )
+      JOIN group_avg_age g ON d.blood_group = g.blood_group
+      WHERE d.age > g.avg_age
       ORDER BY d.blood_group, d.age DESC
-    `);
+    `); // <-- no semicolon at the end
 
     res.json({ success: true, data: result.rows });
   } catch (err) {
-    console.error("Nested aggregation donor query error:", err);
+    console.error("Grouped donor age query error:", err);
     res.status(500).json({ success: false });
   }
 };
-
 
 
 // --------------------- RECIPIENT LOGIC ---------------------
