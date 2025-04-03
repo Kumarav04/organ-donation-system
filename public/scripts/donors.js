@@ -150,6 +150,38 @@ async function deleteDonor(donorId) {
   }
 }
 
+async function fetchDonorsWithProjection(attributes) {
+  const res = await fetch('/donors/projection', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ attributes })
+  });
+
+  const { data } = await res.json();
+
+  const tbody = document.querySelector('#donorTable tbody');
+  const thead = document.querySelector('#donorTable thead tr');
+  tbody.innerHTML = '';
+  thead.innerHTML = '';
+
+  // Header
+  attributes.forEach(attr => {
+    const th = document.createElement('th');
+    th.textContent = attr.replace(/_/g, ' ');
+    thead.appendChild(th);
+  });
+
+  // Data
+  data.forEach(row => {
+    const tr = tbody.insertRow();
+    attributes.forEach(attr => {
+      const td = tr.insertCell();
+      td.textContent = row[attr] ?? '-';
+    });
+  });
+}
+
+
 function showConsentForm(donorId) {
   const consentType = prompt('Consent Type:');
   const consentDate = prompt('Consent Date (YYYY-MM-DD):');
@@ -175,6 +207,13 @@ function showConsentForm(donorId) {
     })
     .catch(err => alert('Server error.'));
 }
+
+document.getElementById('projectionForm').addEventListener('submit', function (e) {
+  e.preventDefault();
+  const checked = Array.from(document.querySelectorAll('input[name="attrs"]:checked'))
+    .map(cb => cb.value);
+  fetchDonorsWithProjection(checked);
+});
 
 window.onload = () => {
   fetchDonors();

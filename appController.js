@@ -20,6 +20,8 @@ router.delete('/delete-donor/:id', donorService.deleteDonor);
 
 // Insert consent
 router.post('/insert-consent', donorService.insertConsent);
+router.post('/donors/projection', donorService.getDonorsWithProjection);
+
 
 // Recipients
 router.get('/recipients', service.getRecipients);

@@ -17,7 +17,11 @@ exports.getDonors = async (req, res) => {
          blood_group,
          health_status,
          TO_CHAR(date_of_passing, 'YYYY-MM-DD') AS date_of_passing
-       FROM Donors`
+       FROM Donors
+       WHERE
+         (donor_type = 'Living' AND health_status IS NOT NULL)
+         OR
+         (donor_type = 'Deceased' AND date_of_passing IS NOT NULL)`
     );
 
     res.json({
@@ -153,6 +157,38 @@ exports.insertConsent = async (req, res) => {
     res.json({ success: false });
   }
 };
+
+exports.getDonorsWithProjection = async (req, res) => {
+  const { attributes } = req.body;
+
+  // Validate requested attributes
+  const validAttrs = [
+    'donor_id', 'donor_type', 'name', 'age', 'contact',
+    'sex', 'organs_donated', 'blood_group',
+    'health_status', 'date_of_passing'
+  ];
+
+  const selected = attributes.filter(attr => validAttrs.includes(attr));
+  if (selected.length === 0) {
+    return res.status(400).json({ success: false, message: 'No valid attributes selected' });
+  }
+
+  // Construct SQL query dynamically
+  const selectClause = selected.map(attr => {
+    return attr === 'date_of_passing'
+      ? `TO_CHAR(date_of_passing, 'YYYY-MM-DD') AS date_of_passing`
+      : attr;
+  }).join(', ');
+
+  try {
+    const result = await db.query(`SELECT ${selectClause} FROM Donors`);
+    res.json({ data: result.rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ success: false });
+  }
+};
+
 
 // --------------------- RECIPIENT LOGIC ---------------------
 exports.getRecipients = async (req, res) => {
