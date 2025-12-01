@@ -130,9 +130,3 @@ The application provides a web interface with the following modules:
 ├── scripts/          # Helper Scripts
 └── utils/            # Utility Functions (e.g., Environment Loading)
 ```
-
-## Authors
-- Zoe Yuan
-
-## License
-ISC
